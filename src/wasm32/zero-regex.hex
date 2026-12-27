@@ -22,7 +22,7 @@
 0084: 09 6d 61 74 63 68 5f 65 6e 64 00 05                                                                            ; "match_end" -> func 5
 0090: 0d 6e 66 61 5f 65 78 65 63 5f 66 61 73 74 00 07                                                                ; "nfa_exec_fast" -> func 7
 00a0: 08 6e 66 61 5f 65 78 65 63 00 08                                                                               ; "nfa_exec" -> func 8
-00ab: 0a d4 8e 80 80 00 09                                                                                           ; code section, padded size 1876, 9 bodies
+00ab: 0a df 8e 80 80 00 09                                                                                           ; code section, padded size 1887, 9 bodies
 
 ; === F0 - add_states (body 545 B) ===
 00b2: a1 84 80 80 00                                                                                                 ; body_size = 545 (padded)
@@ -586,9 +586,9 @@
 04f7: 20 02                                                                                                          ; local.get 2
 04f9: 0b                                                                                                             ; end
 
-; === F7 - nfa_exec_fast (body 747 B) ===
-04fa: eb 85 80 80 00                                                                                                 ; body_size = 747 (padded)
-04ff: 01 14 7f                                                                                                       ; local slots - 20 x i32 (9..28)
+; === F7 - nfa_exec_fast (body 758 B) ===
+04fa: f6 85 80 80 00                                                                                                 ; body_size = 758 (padded)
+04ff: 01 15 7f                                                                                                       ; local slots - 21 x i32 (9..29)
 0502: 20 00                                                                                                          ; local.get 0
 0504: 41 00                                                                                                          ; i32.const 0
 0506: 4c                                                                                                             ; i32.le_s
@@ -657,349 +657,355 @@
 0587: 21 0e                                                                                                          ; local.set 14
 0589: 41 00                                                                                                          ; i32.const 0
 058b: 21 10                                                                                                          ; local.set 16
-058d: 02 40                                                                                                          ; block
-058f: 03 40                                                                                                          ; loop
-0591: 20 10                                                                                                          ; local.get 16
-0593: 20 02                                                                                                          ; local.get 2
-0595: 4b                                                                                                             ; i32.gt_u
-0596: 0d 01                                                                                                          ; br_if 1
-0598: 20 0e                                                                                                          ; local.get 14
-059a: 45                                                                                                             ; i32.eqz
-059b: 20 03                                                                                                          ; local.get 3
-059d: 45                                                                                                             ; i32.eqz
-059e: 71                                                                                                             ; i32.and
-059f: 20 19                                                                                                          ; local.get 25
-05a1: 41 7f                                                                                                          ; i32.const -1
-05a3: 46                                                                                                             ; i32.eq
-05a4: 71                                                                                                             ; i32.and
-05a5: 20 05                                                                                                          ; local.get 5
-05a7: 41 00                                                                                                          ; i32.const 0
-05a9: 47                                                                                                             ; i32.ne
-05aa: 71                                                                                                             ; i32.and
-05ab: 04 40                                                                                                          ; if
-05ad: 20 01                                                                                                          ; local.get 1
-05af: 20 10                                                                                                          ; local.get 16
-05b1: 20 02                                                                                                          ; local.get 2
-05b3: 20 05                                                                                                          ; local.get 5
-05b5: 20 06                                                                                                          ; local.get 6
-05b7: 20 07                                                                                                          ; local.get 7
-05b9: 20 08                                                                                                          ; local.get 8
-05bb: 10 06                                                                                                          ; call 6 (simd_find_first)
-05bd: 21 10                                                                                                          ; local.set 16
-05bf: 20 10                                                                                                          ; local.get 16
-05c1: 20 02                                                                                                          ; local.get 2
-05c3: 4f                                                                                                             ; i32.ge_u
-05c4: 0d 02                                                                                                          ; br_if 2
-05c6: 0b                                                                                                             ; end
-05c7: 20 10                                                                                                          ; local.get 16
-05c9: 45                                                                                                             ; i32.eqz
-05ca: 20 03                                                                                                          ; local.get 3
-05cc: 45                                                                                                             ; i32.eqz
-05cd: 20 19                                                                                                          ; local.get 25
-05cf: 41 7f                                                                                                          ; i32.const -1
-05d1: 46                                                                                                             ; i32.eq
-05d2: 71                                                                                                             ; i32.and
-05d3: 72                                                                                                             ; i32.or
-05d4: 04 40                                                                                                          ; if
-05d6: 20 0a                                                                                                          ; local.get 10
-05d8: 20 0b                                                                                                          ; local.get 11
-05da: 20 0e                                                                                                          ; local.get 14
-05dc: 41 00                                                                                                          ; i32.const 0
-05de: 20 10                                                                                                          ; local.get 16
-05e0: 20 00                                                                                                          ; local.get 0
+058d: 41 00                                                                                                          ; i32.const 0
+058f: 21 1d                                                                                                          ; local.set 29
+0591: 02 40                                                                                                          ; block
+0593: 03 40                                                                                                          ; loop
+0595: 20 10                                                                                                          ; local.get 16
+0597: 20 02                                                                                                          ; local.get 2
+0599: 4b                                                                                                             ; i32.gt_u
+059a: 0d 01                                                                                                          ; br_if 1
+059c: 20 0e                                                                                                          ; local.get 14
+059e: 45                                                                                                             ; i32.eqz
+059f: 20 03                                                                                                          ; local.get 3
+05a1: 45                                                                                                             ; i32.eqz
+05a2: 71                                                                                                             ; i32.and
+05a3: 20 19                                                                                                          ; local.get 25
+05a5: 41 7f                                                                                                          ; i32.const -1
+05a7: 46                                                                                                             ; i32.eq
+05a8: 71                                                                                                             ; i32.and
+05a9: 20 05                                                                                                          ; local.get 5
+05ab: 41 00                                                                                                          ; i32.const 0
+05ad: 47                                                                                                             ; i32.ne
+05ae: 71                                                                                                             ; i32.and
+05af: 04 40                                                                                                          ; if
+05b1: 20 01                                                                                                          ; local.get 1
+05b3: 20 10                                                                                                          ; local.get 16
+05b5: 20 02                                                                                                          ; local.get 2
+05b7: 20 05                                                                                                          ; local.get 5
+05b9: 20 06                                                                                                          ; local.get 6
+05bb: 20 07                                                                                                          ; local.get 7
+05bd: 20 08                                                                                                          ; local.get 8
+05bf: 10 06                                                                                                          ; call 6 (simd_find_first)
+05c1: 21 10                                                                                                          ; local.set 16
+05c3: 20 10                                                                                                          ; local.get 16
+05c5: 20 02                                                                                                          ; local.get 2
+05c7: 4f                                                                                                             ; i32.ge_u
+05c8: 0d 02                                                                                                          ; br_if 2
+05ca: 0b                                                                                                             ; end
+05cb: 20 10                                                                                                          ; local.get 16
+05cd: 45                                                                                                             ; i32.eqz
+05ce: 20 03                                                                                                          ; local.get 3
+05d0: 45                                                                                                             ; i32.eqz
+05d1: 20 19                                                                                                          ; local.get 25
+05d3: 41 7f                                                                                                          ; i32.const -1
+05d5: 46                                                                                                             ; i32.eq
+05d6: 71                                                                                                             ; i32.and
+05d7: 72                                                                                                             ; i32.or
+05d8: 04 40                                                                                                          ; if
+05da: 20 0a                                                                                                          ; local.get 10
+05dc: 20 0b                                                                                                          ; local.get 11
+05de: 20 0e                                                                                                          ; local.get 14
+05e0: 41 00                                                                                                          ; i32.const 0
 05e2: 20 10                                                                                                          ; local.get 16
-05e4: 20 02                                                                                                          ; local.get 2
-05e6: 20 09                                                                                                          ; local.get 9
-05e8: 10 00                                                                                                          ; call 0 (add_states)
-05ea: 21 0e                                                                                                          ; local.set 14
-05ec: 0b                                                                                                             ; end
-05ed: 20 0e                                                                                                          ; local.get 14
-05ef: 41 00                                                                                                          ; i32.const 0
-05f1: 4b                                                                                                             ; i32.gt_u
-05f2: 04 40                                                                                                          ; if
-05f4: 41 00                                                                                                          ; i32.const 0
-05f6: 21 11                                                                                                          ; local.set 17
-05f8: 03 40                                                                                                          ; loop
-05fa: 20 0a                                                                                                          ; local.get 10
-05fc: 41 80 10                                                                                                       ; i32.const 0x800
-05ff: 71                                                                                                             ; i32.and
-0600: 20 11                                                                                                          ; local.get 17
-0602: 41 ff 07                                                                                                       ; i32.const 0x3ff
-0605: 71                                                                                                             ; i32.and
-0606: 41 01                                                                                                          ; i32.const 1
-0608: 74                                                                                                             ; i32.shl
-0609: 6a                                                                                                             ; i32.add
-060a: 2f 01 80 a0 01                                                                                                 ; i32.load16_u offset=0x5000
-060f: 41 ff 07                                                                                                       ; i32.const 0x3ff
-0612: 71                                                                                                             ; i32.and
-0613: 22 13                                                                                                          ; local.tee 19
-0615: 41 03                                                                                                          ; i32.const 3
-0617: 74                                                                                                             ; i32.shl
-0618: 2d 00 00                                                                                                       ; i32.load8_u
-061b: 45                                                                                                             ; i32.eqz
-061c: 04 40                                                                                                          ; if
-061e: 20 03                                                                                                          ; local.get 3
-0620: 45                                                                                                             ; i32.eqz
-0621: 20 10                                                                                                          ; local.get 16
-0623: 20 02                                                                                                          ; local.get 2
-0625: 46                                                                                                             ; i32.eq
-0626: 72                                                                                                             ; i32.or
-0627: 04 40                                                                                                          ; if
-0629: 20 04                                                                                                          ; local.get 4
-062b: 45                                                                                                             ; i32.eqz
-062c: 04 40                                                                                                          ; if
-062e: 41 01                                                                                                          ; i32.const 1
-0630: 0f                                                                                                             ; return
-0631: 0b                                                                                                             ; end
-0632: 20 0b                                                                                                          ; local.get 11
-0634: 41 80 20                                                                                                       ; i32.const 0x1000
-0637: 71                                                                                                             ; i32.and
-0638: 20 11                                                                                                          ; local.get 17
-063a: 41 ff 07                                                                                                       ; i32.const 0x3ff
-063d: 71                                                                                                             ; i32.and
-063e: 41 02                                                                                                          ; i32.const 2
-0640: 74                                                                                                             ; i32.shl
-0641: 6a                                                                                                             ; i32.add
-0642: 28 02 80 c0 01                                                                                                 ; i32.load offset=0x6000
-0647: 21 14                                                                                                          ; local.set 20
-0649: 20 19                                                                                                          ; local.get 25
-064b: 41 7f                                                                                                          ; i32.const -1
-064d: 46                                                                                                             ; i32.eq
-064e: 20 14                                                                                                          ; local.get 20
-0650: 20 19                                                                                                          ; local.get 25
-0652: 48                                                                                                             ; i32.lt_s
-0653: 72                                                                                                             ; i32.or
-0654: 20 14                                                                                                          ; local.get 20
-0656: 20 19                                                                                                          ; local.get 25
-0658: 46                                                                                                             ; i32.eq
-0659: 20 10                                                                                                          ; local.get 16
-065b: 20 1a                                                                                                          ; local.get 26
-065d: 4a                                                                                                             ; i32.gt_s
-065e: 71                                                                                                             ; i32.and
-065f: 72                                                                                                             ; i32.or
-0660: 04 40                                                                                                          ; if
-0662: 20 14                                                                                                          ; local.get 20
-0664: 21 19                                                                                                          ; local.set 25
-0666: 20 10                                                                                                          ; local.get 16
-0668: 21 1a                                                                                                          ; local.set 26
-066a: 0b                                                                                                             ; end
-066b: 0b                                                                                                             ; end
-066c: 0b                                                                                                             ; end
-066d: 20 11                                                                                                          ; local.get 17
-066f: 41 01                                                                                                          ; i32.const 1
-0671: 6a                                                                                                             ; i32.add
-0672: 22 11                                                                                                          ; local.tee 17
-0674: 20 0e                                                                                                          ; local.get 14
-0676: 49                                                                                                             ; i32.lt_u
-0677: 0d 00                                                                                                          ; br_if 0
-0679: 0b                                                                                                             ; end
-067a: 0b                                                                                                             ; end
-067b: 20 10                                                                                                          ; local.get 16
-067d: 20 02                                                                                                          ; local.get 2
-067f: 46                                                                                                             ; i32.eq
-0680: 0d 01                                                                                                          ; br_if 1
-0682: 20 0e                                                                                                          ; local.get 14
-0684: 45                                                                                                             ; i32.eqz
-0685: 20 03                                                                                                          ; local.get 3
-0687: 20 19                                                                                                          ; local.get 25
-0689: 41 7f                                                                                                          ; i32.const -1
-068b: 47                                                                                                             ; i32.ne
-068c: 72                                                                                                             ; i32.or
-068d: 71                                                                                                             ; i32.and
-068e: 0d 01                                                                                                          ; br_if 1
-0690: 20 01                                                                                                          ; local.get 1
-0692: 20 10                                                                                                          ; local.get 16
-0694: 6a                                                                                                             ; i32.add
-0695: 41 ff ff 3f                                                                                                    ; i32.const 0xfffff
-0699: 71                                                                                                             ; i32.and
-069a: 2d 00 00                                                                                                       ; i32.load8_u
-069d: 21 12                                                                                                          ; local.set 18
-069f: 20 10                                                                                                          ; local.get 16
-06a1: 41 01                                                                                                          ; i32.const 1
-06a3: 6a                                                                                                             ; i32.add
-06a4: 21 1c                                                                                                          ; local.set 28
-06a6: 10 01                                                                                                          ; call 1 (next_gen)
-06a8: 21 09                                                                                                          ; local.set 9
-06aa: 41 00                                                                                                          ; i32.const 0
-06ac: 21 0f                                                                                                          ; local.set 15
-06ae: 20 0e                                                                                                          ; local.get 14
-06b0: 41 00                                                                                                          ; i32.const 0
-06b2: 4b                                                                                                             ; i32.gt_u
-06b3: 04 40                                                                                                          ; if
-06b5: 41 00                                                                                                          ; i32.const 0
-06b7: 21 11                                                                                                          ; local.set 17
-06b9: 03 40                                                                                                          ; loop
-06bb: 20 0a                                                                                                          ; local.get 10
-06bd: 41 80 10                                                                                                       ; i32.const 0x800
-06c0: 71                                                                                                             ; i32.and
-06c1: 20 11                                                                                                          ; local.get 17
-06c3: 41 ff 07                                                                                                       ; i32.const 0x3ff
-06c6: 71                                                                                                             ; i32.and
-06c7: 41 01                                                                                                          ; i32.const 1
-06c9: 74                                                                                                             ; i32.shl
-06ca: 6a                                                                                                             ; i32.add
-06cb: 2f 01 80 a0 01                                                                                                 ; i32.load16_u offset=0x5000
-06d0: 41 ff 07                                                                                                       ; i32.const 0x3ff
-06d3: 71                                                                                                             ; i32.and
-06d4: 21 13                                                                                                          ; local.set 19
-06d6: 20 0b                                                                                                          ; local.get 11
-06d8: 41 80 20                                                                                                       ; i32.const 0x1000
-06db: 71                                                                                                             ; i32.and
-06dc: 20 11                                                                                                          ; local.get 17
-06de: 41 ff 07                                                                                                       ; i32.const 0x3ff
-06e1: 71                                                                                                             ; i32.and
-06e2: 41 02                                                                                                          ; i32.const 2
-06e4: 74                                                                                                             ; i32.shl
-06e5: 6a                                                                                                             ; i32.add
-06e6: 28 02 80 c0 01                                                                                                 ; i32.load offset=0x6000
-06eb: 21 14                                                                                                          ; local.set 20
-06ed: 20 13                                                                                                          ; local.get 19
-06ef: 41 03                                                                                                          ; i32.const 3
-06f1: 74                                                                                                             ; i32.shl
-06f2: 22 15                                                                                                          ; local.tee 21
-06f4: 2d 00 00                                                                                                       ; i32.load8_u
-06f7: 21 16                                                                                                          ; local.set 22
-06f9: 20 15                                                                                                          ; local.get 21
-06fb: 2d 00 01                                                                                                       ; i32.load8_u offset=0x1
-06fe: 21 17                                                                                                          ; local.set 23
-0700: 20 15                                                                                                          ; local.get 21
-0702: 2f 01 02                                                                                                       ; i32.load16_u offset=0x2
-0705: 21 18                                                                                                          ; local.set 24
-0707: 20 16                                                                                                          ; local.get 22
-0709: 41 01                                                                                                          ; i32.const 1
-070b: 46                                                                                                             ; i32.eq
-070c: 20 12                                                                                                          ; local.get 18
-070e: 20 17                                                                                                          ; local.get 23
-0710: 46                                                                                                             ; i32.eq
-0711: 71                                                                                                             ; i32.and
-0712: 04 40                                                                                                          ; if
-0714: 20 0c                                                                                                          ; local.get 12
-0716: 20 0d                                                                                                          ; local.get 13
-0718: 20 0f                                                                                                          ; local.get 15
-071a: 20 18                                                                                                          ; local.get 24
-071c: 20 14                                                                                                          ; local.get 20
-071e: 20 00                                                                                                          ; local.get 0
-0720: 20 1c                                                                                                          ; local.get 28
-0722: 20 02                                                                                                          ; local.get 2
-0724: 20 09                                                                                                          ; local.get 9
-0726: 10 00                                                                                                          ; call 0 (add_states)
-0728: 21 0f                                                                                                          ; local.set 15
-072a: 05                                                                                                             ; else
-072b: 20 16                                                                                                          ; local.get 22
-072d: 41 02                                                                                                          ; i32.const 2
-072f: 46                                                                                                             ; i32.eq
-0730: 20 12                                                                                                          ; local.get 18
-0732: 41 0a                                                                                                          ; i32.const 10
-0734: 47                                                                                                             ; i32.ne
-0735: 71                                                                                                             ; i32.and
-0736: 04 40                                                                                                          ; if
-0738: 20 0c                                                                                                          ; local.get 12
-073a: 20 0d                                                                                                          ; local.get 13
-073c: 20 0f                                                                                                          ; local.get 15
-073e: 20 18                                                                                                          ; local.get 24
-0740: 20 14                                                                                                          ; local.get 20
-0742: 20 00                                                                                                          ; local.get 0
-0744: 20 1c                                                                                                          ; local.get 28
-0746: 20 02                                                                                                          ; local.get 2
-0748: 20 09                                                                                                          ; local.get 9
-074a: 10 00                                                                                                          ; call 0 (add_states)
-074c: 21 0f                                                                                                          ; local.set 15
-074e: 05                                                                                                             ; else
-074f: 20 16                                                                                                          ; local.get 22
-0751: 41 06                                                                                                          ; i32.const 6
-0753: 46                                                                                                             ; i32.eq
-0754: 04 40                                                                                                          ; if
-0756: 20 17                                                                                                          ; local.get 23
-0758: 41 ff 00                                                                                                       ; i32.const 0x7f
-075b: 71                                                                                                             ; i32.and
-075c: 41 05                                                                                                          ; i32.const 5
-075e: 74                                                                                                             ; i32.shl
-075f: 20 12                                                                                                          ; local.get 18
-0761: 41 ff 01                                                                                                       ; i32.const 0xff
-0764: 71                                                                                                             ; i32.and
-0765: 41 03                                                                                                          ; i32.const 3
-0767: 76                                                                                                             ; i32.shr_u
-0768: 6a                                                                                                             ; i32.add
-0769: 2d 00 80 80 01                                                                                                 ; i32.load8_u offset=0x4000
-076e: 20 12                                                                                                          ; local.get 18
-0770: 41 07                                                                                                          ; i32.const 7
-0772: 71                                                                                                             ; i32.and
-0773: 76                                                                                                             ; i32.shr_u
-0774: 41 01                                                                                                          ; i32.const 1
+05e4: 20 00                                                                                                          ; local.get 0
+05e6: 20 10                                                                                                          ; local.get 16
+05e8: 20 02                                                                                                          ; local.get 2
+05ea: 20 09                                                                                                          ; local.get 9
+05ec: 10 00                                                                                                          ; call 0 (add_states)
+05ee: 21 0e                                                                                                          ; local.set 14
+05f0: 0b                                                                                                             ; end
+05f1: 20 0e                                                                                                          ; local.get 14
+05f3: 41 00                                                                                                          ; i32.const 0
+05f5: 4b                                                                                                             ; i32.gt_u
+05f6: 04 40                                                                                                          ; if
+05f8: 41 00                                                                                                          ; i32.const 0
+05fa: 21 11                                                                                                          ; local.set 17
+05fc: 03 40                                                                                                          ; loop
+05fe: 20 0a                                                                                                          ; local.get 10
+0600: 41 80 10                                                                                                       ; i32.const 0x800
+0603: 71                                                                                                             ; i32.and
+0604: 20 11                                                                                                          ; local.get 17
+0606: 41 ff 07                                                                                                       ; i32.const 0x3ff
+0609: 71                                                                                                             ; i32.and
+060a: 41 01                                                                                                          ; i32.const 1
+060c: 74                                                                                                             ; i32.shl
+060d: 6a                                                                                                             ; i32.add
+060e: 2f 01 80 a0 01                                                                                                 ; i32.load16_u offset=0x5000
+0613: 41 ff 07                                                                                                       ; i32.const 0x3ff
+0616: 71                                                                                                             ; i32.and
+0617: 22 13                                                                                                          ; local.tee 19
+0619: 41 03                                                                                                          ; i32.const 3
+061b: 74                                                                                                             ; i32.shl
+061c: 2d 00 00                                                                                                       ; i32.load8_u
+061f: 45                                                                                                             ; i32.eqz
+0620: 04 40                                                                                                          ; if
+0622: 20 03                                                                                                          ; local.get 3
+0624: 45                                                                                                             ; i32.eqz
+0625: 20 10                                                                                                          ; local.get 16
+0627: 20 02                                                                                                          ; local.get 2
+0629: 46                                                                                                             ; i32.eq
+062a: 72                                                                                                             ; i32.or
+062b: 04 40                                                                                                          ; if
+062d: 20 04                                                                                                          ; local.get 4
+062f: 45                                                                                                             ; i32.eqz
+0630: 04 40                                                                                                          ; if
+0632: 41 01                                                                                                          ; i32.const 1
+0634: 0f                                                                                                             ; return
+0635: 0b                                                                                                             ; end
+0636: 20 0b                                                                                                          ; local.get 11
+0638: 41 80 20                                                                                                       ; i32.const 0x1000
+063b: 71                                                                                                             ; i32.and
+063c: 20 11                                                                                                          ; local.get 17
+063e: 41 ff 07                                                                                                       ; i32.const 0x3ff
+0641: 71                                                                                                             ; i32.and
+0642: 41 02                                                                                                          ; i32.const 2
+0644: 74                                                                                                             ; i32.shl
+0645: 6a                                                                                                             ; i32.add
+0646: 28 02 80 c0 01                                                                                                 ; i32.load offset=0x6000
+064b: 21 14                                                                                                          ; local.set 20
+064d: 20 19                                                                                                          ; local.get 25
+064f: 41 7f                                                                                                          ; i32.const -1
+0651: 46                                                                                                             ; i32.eq
+0652: 20 14                                                                                                          ; local.get 20
+0654: 20 19                                                                                                          ; local.get 25
+0656: 48                                                                                                             ; i32.lt_s
+0657: 72                                                                                                             ; i32.or
+0658: 20 14                                                                                                          ; local.get 20
+065a: 20 19                                                                                                          ; local.get 25
+065c: 46                                                                                                             ; i32.eq
+065d: 20 10                                                                                                          ; local.get 16
+065f: 20 1a                                                                                                          ; local.get 26
+0661: 4a                                                                                                             ; i32.gt_s
+0662: 71                                                                                                             ; i32.and
+0663: 72                                                                                                             ; i32.or
+0664: 04 40                                                                                                          ; if
+0666: 20 14                                                                                                          ; local.get 20
+0668: 21 19                                                                                                          ; local.set 25
+066a: 20 10                                                                                                          ; local.get 16
+066c: 21 1a                                                                                                          ; local.set 26
+066e: 0b                                                                                                             ; end
+066f: 0b                                                                                                             ; end
+0670: 0b                                                                                                             ; end
+0671: 20 11                                                                                                          ; local.get 17
+0673: 41 01                                                                                                          ; i32.const 1
+0675: 6a                                                                                                             ; i32.add
+0676: 22 11                                                                                                          ; local.tee 17
+0678: 20 0e                                                                                                          ; local.get 14
+067a: 49                                                                                                             ; i32.lt_u
+067b: 0d 00                                                                                                          ; br_if 0
+067d: 0b                                                                                                             ; end
+067e: 0b                                                                                                             ; end
+067f: 20 10                                                                                                          ; local.get 16
+0681: 20 02                                                                                                          ; local.get 2
+0683: 46                                                                                                             ; i32.eq
+0684: 0d 01                                                                                                          ; br_if 1
+0686: 20 0e                                                                                                          ; local.get 14
+0688: 45                                                                                                             ; i32.eqz
+0689: 20 03                                                                                                          ; local.get 3
+068b: 20 19                                                                                                          ; local.get 25
+068d: 41 7f                                                                                                          ; i32.const -1
+068f: 47                                                                                                             ; i32.ne
+0690: 72                                                                                                             ; i32.or
+0691: 71                                                                                                             ; i32.and
+0692: 0d 01                                                                                                          ; br_if 1
+0694: 20 01                                                                                                          ; local.get 1
+0696: 20 10                                                                                                          ; local.get 16
+0698: 6a                                                                                                             ; i32.add
+0699: 41 ff ff 3f                                                                                                    ; i32.const 0xfffff
+069d: 71                                                                                                             ; i32.and
+069e: 2d 00 00                                                                                                       ; i32.load8_u
+06a1: 21 12                                                                                                          ; local.set 18
+06a3: 20 10                                                                                                          ; local.get 16
+06a5: 41 01                                                                                                          ; i32.const 1
+06a7: 6a                                                                                                             ; i32.add
+06a8: 21 1c                                                                                                          ; local.set 28
+06aa: 10 01                                                                                                          ; call 1 (next_gen)
+06ac: 21 09                                                                                                          ; local.set 9
+06ae: 41 00                                                                                                          ; i32.const 0
+06b0: 21 0f                                                                                                          ; local.set 15
+06b2: 20 0e                                                                                                          ; local.get 14
+06b4: 41 00                                                                                                          ; i32.const 0
+06b6: 4b                                                                                                             ; i32.gt_u
+06b7: 04 40                                                                                                          ; if
+06b9: 41 00                                                                                                          ; i32.const 0
+06bb: 21 11                                                                                                          ; local.set 17
+06bd: 03 40                                                                                                          ; loop
+06bf: 20 0a                                                                                                          ; local.get 10
+06c1: 41 80 10                                                                                                       ; i32.const 0x800
+06c4: 71                                                                                                             ; i32.and
+06c5: 20 11                                                                                                          ; local.get 17
+06c7: 41 ff 07                                                                                                       ; i32.const 0x3ff
+06ca: 71                                                                                                             ; i32.and
+06cb: 41 01                                                                                                          ; i32.const 1
+06cd: 74                                                                                                             ; i32.shl
+06ce: 6a                                                                                                             ; i32.add
+06cf: 2f 01 80 a0 01                                                                                                 ; i32.load16_u offset=0x5000
+06d4: 41 ff 07                                                                                                       ; i32.const 0x3ff
+06d7: 71                                                                                                             ; i32.and
+06d8: 21 13                                                                                                          ; local.set 19
+06da: 20 0b                                                                                                          ; local.get 11
+06dc: 41 80 20                                                                                                       ; i32.const 0x1000
+06df: 71                                                                                                             ; i32.and
+06e0: 20 11                                                                                                          ; local.get 17
+06e2: 41 ff 07                                                                                                       ; i32.const 0x3ff
+06e5: 71                                                                                                             ; i32.and
+06e6: 41 02                                                                                                          ; i32.const 2
+06e8: 74                                                                                                             ; i32.shl
+06e9: 6a                                                                                                             ; i32.add
+06ea: 28 02 80 c0 01                                                                                                 ; i32.load offset=0x6000
+06ef: 21 14                                                                                                          ; local.set 20
+06f1: 20 13                                                                                                          ; local.get 19
+06f3: 41 03                                                                                                          ; i32.const 3
+06f5: 74                                                                                                             ; i32.shl
+06f6: 22 15                                                                                                          ; local.tee 21
+06f8: 2d 00 00                                                                                                       ; i32.load8_u
+06fb: 21 16                                                                                                          ; local.set 22
+06fd: 20 15                                                                                                          ; local.get 21
+06ff: 2d 00 01                                                                                                       ; i32.load8_u offset=0x1
+0702: 21 17                                                                                                          ; local.set 23
+0704: 20 15                                                                                                          ; local.get 21
+0706: 2f 01 02                                                                                                       ; i32.load16_u offset=0x2
+0709: 21 18                                                                                                          ; local.set 24
+070b: 20 16                                                                                                          ; local.get 22
+070d: 41 01                                                                                                          ; i32.const 1
+070f: 46                                                                                                             ; i32.eq
+0710: 20 12                                                                                                          ; local.get 18
+0712: 20 17                                                                                                          ; local.get 23
+0714: 46                                                                                                             ; i32.eq
+0715: 71                                                                                                             ; i32.and
+0716: 04 40                                                                                                          ; if
+0718: 20 0c                                                                                                          ; local.get 12
+071a: 20 0d                                                                                                          ; local.get 13
+071c: 20 0f                                                                                                          ; local.get 15
+071e: 20 18                                                                                                          ; local.get 24
+0720: 20 14                                                                                                          ; local.get 20
+0722: 20 00                                                                                                          ; local.get 0
+0724: 20 1c                                                                                                          ; local.get 28
+0726: 20 02                                                                                                          ; local.get 2
+0728: 20 09                                                                                                          ; local.get 9
+072a: 10 00                                                                                                          ; call 0 (add_states)
+072c: 21 0f                                                                                                          ; local.set 15
+072e: 05                                                                                                             ; else
+072f: 20 16                                                                                                          ; local.get 22
+0731: 41 02                                                                                                          ; i32.const 2
+0733: 46                                                                                                             ; i32.eq
+0734: 20 12                                                                                                          ; local.get 18
+0736: 41 0a                                                                                                          ; i32.const 10
+0738: 47                                                                                                             ; i32.ne
+0739: 71                                                                                                             ; i32.and
+073a: 04 40                                                                                                          ; if
+073c: 20 0c                                                                                                          ; local.get 12
+073e: 20 0d                                                                                                          ; local.get 13
+0740: 20 0f                                                                                                          ; local.get 15
+0742: 20 18                                                                                                          ; local.get 24
+0744: 20 14                                                                                                          ; local.get 20
+0746: 20 00                                                                                                          ; local.get 0
+0748: 20 1c                                                                                                          ; local.get 28
+074a: 20 02                                                                                                          ; local.get 2
+074c: 20 09                                                                                                          ; local.get 9
+074e: 10 00                                                                                                          ; call 0 (add_states)
+0750: 21 0f                                                                                                          ; local.set 15
+0752: 05                                                                                                             ; else
+0753: 20 16                                                                                                          ; local.get 22
+0755: 41 06                                                                                                          ; i32.const 6
+0757: 46                                                                                                             ; i32.eq
+0758: 04 40                                                                                                          ; if
+075a: 20 17                                                                                                          ; local.get 23
+075c: 41 ff 00                                                                                                       ; i32.const 0x7f
+075f: 71                                                                                                             ; i32.and
+0760: 41 05                                                                                                          ; i32.const 5
+0762: 74                                                                                                             ; i32.shl
+0763: 20 12                                                                                                          ; local.get 18
+0765: 41 ff 01                                                                                                       ; i32.const 0xff
+0768: 71                                                                                                             ; i32.and
+0769: 41 03                                                                                                          ; i32.const 3
+076b: 76                                                                                                             ; i32.shr_u
+076c: 6a                                                                                                             ; i32.add
+076d: 2d 00 80 80 01                                                                                                 ; i32.load8_u offset=0x4000
+0772: 20 12                                                                                                          ; local.get 18
+0774: 41 07                                                                                                          ; i32.const 7
 0776: 71                                                                                                             ; i32.and
-0777: 04 40                                                                                                          ; if
-0779: 20 0c                                                                                                          ; local.get 12
-077b: 20 0d                                                                                                          ; local.get 13
-077d: 20 0f                                                                                                          ; local.get 15
-077f: 20 18                                                                                                          ; local.get 24
-0781: 20 14                                                                                                          ; local.get 20
-0783: 20 00                                                                                                          ; local.get 0
-0785: 20 1c                                                                                                          ; local.get 28
-0787: 20 02                                                                                                          ; local.get 2
-0789: 20 09                                                                                                          ; local.get 9
-078b: 10 00                                                                                                          ; call 0 (add_states)
-078d: 21 0f                                                                                                          ; local.set 15
-078f: 0b                                                                                                             ; end
-0790: 0b                                                                                                             ; end
-0791: 0b                                                                                                             ; end
-0792: 0b                                                                                                             ; end
-0793: 20 11                                                                                                          ; local.get 17
-0795: 41 01                                                                                                          ; i32.const 1
-0797: 6a                                                                                                             ; i32.add
-0798: 22 11                                                                                                          ; local.tee 17
-079a: 20 0e                                                                                                          ; local.get 14
-079c: 49                                                                                                             ; i32.lt_u
-079d: 0d 00                                                                                                          ; br_if 0
-079f: 0b                                                                                                             ; end
-07a0: 0b                                                                                                             ; end
-07a1: 20 0a                                                                                                          ; local.get 10
-07a3: 21 1b                                                                                                          ; local.set 27
-07a5: 20 0c                                                                                                          ; local.get 12
-07a7: 21 0a                                                                                                          ; local.set 10
-07a9: 20 1b                                                                                                          ; local.get 27
-07ab: 21 0c                                                                                                          ; local.set 12
-07ad: 20 0b                                                                                                          ; local.get 11
-07af: 21 1b                                                                                                          ; local.set 27
-07b1: 20 0d                                                                                                          ; local.get 13
-07b3: 21 0b                                                                                                          ; local.set 11
-07b5: 20 1b                                                                                                          ; local.get 27
-07b7: 21 0d                                                                                                          ; local.set 13
-07b9: 20 0f                                                                                                          ; local.get 15
-07bb: 21 0e                                                                                                          ; local.set 14
-07bd: 20 10                                                                                                          ; local.get 16
-07bf: 41 01                                                                                                          ; i32.const 1
-07c1: 6a                                                                                                             ; i32.add
-07c2: 22 10                                                                                                          ; local.tee 16
-07c4: 41 81 a0 3d                                                                                                    ; i32.const 0xf5001
-07c8: 49                                                                                                             ; i32.lt_u
-07c9: 0d 00                                                                                                          ; br_if 0
-07cb: 0b                                                                                                             ; end
-07cc: 0b                                                                                                             ; end
-07cd: 20 04                                                                                                          ; local.get 4
-07cf: 04 40                                                                                                          ; if
-07d1: 41 80 d0 02                                                                                                    ; i32.const 0xa800
-07d5: 20 19                                                                                                          ; local.get 25
-07d7: 36 02 00                                                                                                       ; i32.store
-07da: 41 84 d0 02                                                                                                    ; i32.const 0xa804
-07de: 20 1a                                                                                                          ; local.get 26
-07e0: 36 02 00                                                                                                       ; i32.store
-07e3: 20 19                                                                                                          ; local.get 25
-07e5: 0f                                                                                                             ; return
-07e6: 0b                                                                                                             ; end
-07e7: 41 00                                                                                                          ; i32.const 0
-07e9: 0b                                                                                                             ; end
+0777: 76                                                                                                             ; i32.shr_u
+0778: 41 01                                                                                                          ; i32.const 1
+077a: 71                                                                                                             ; i32.and
+077b: 04 40                                                                                                          ; if
+077d: 20 0c                                                                                                          ; local.get 12
+077f: 20 0d                                                                                                          ; local.get 13
+0781: 20 0f                                                                                                          ; local.get 15
+0783: 20 18                                                                                                          ; local.get 24
+0785: 20 14                                                                                                          ; local.get 20
+0787: 20 00                                                                                                          ; local.get 0
+0789: 20 1c                                                                                                          ; local.get 28
+078b: 20 02                                                                                                          ; local.get 2
+078d: 20 09                                                                                                          ; local.get 9
+078f: 10 00                                                                                                          ; call 0 (add_states)
+0791: 21 0f                                                                                                          ; local.set 15
+0793: 0b                                                                                                             ; end
+0794: 0b                                                                                                             ; end
+0795: 0b                                                                                                             ; end
+0796: 0b                                                                                                             ; end
+0797: 20 11                                                                                                          ; local.get 17
+0799: 41 01                                                                                                          ; i32.const 1
+079b: 6a                                                                                                             ; i32.add
+079c: 22 11                                                                                                          ; local.tee 17
+079e: 20 0e                                                                                                          ; local.get 14
+07a0: 49                                                                                                             ; i32.lt_u
+07a1: 0d 00                                                                                                          ; br_if 0
+07a3: 0b                                                                                                             ; end
+07a4: 0b                                                                                                             ; end
+07a5: 20 0a                                                                                                          ; local.get 10
+07a7: 21 1b                                                                                                          ; local.set 27
+07a9: 20 0c                                                                                                          ; local.get 12
+07ab: 21 0a                                                                                                          ; local.set 10
+07ad: 20 1b                                                                                                          ; local.get 27
+07af: 21 0c                                                                                                          ; local.set 12
+07b1: 20 0b                                                                                                          ; local.get 11
+07b3: 21 1b                                                                                                          ; local.set 27
+07b5: 20 0d                                                                                                          ; local.get 13
+07b7: 21 0b                                                                                                          ; local.set 11
+07b9: 20 1b                                                                                                          ; local.get 27
+07bb: 21 0d                                                                                                          ; local.set 13
+07bd: 20 0f                                                                                                          ; local.get 15
+07bf: 21 0e                                                                                                          ; local.set 14
+07c1: 20 10                                                                                                          ; local.get 16
+07c3: 41 01                                                                                                          ; i32.const 1
+07c5: 6a                                                                                                             ; i32.add
+07c6: 21 10                                                                                                          ; local.set 16
+07c8: 20 1d                                                                                                          ; local.get 29
+07ca: 41 01                                                                                                          ; i32.const 1
+07cc: 6a                                                                                                             ; i32.add
+07cd: 22 1d                                                                                                          ; local.tee 29
+07cf: 41 81 a0 3d                                                                                                    ; i32.const 0xf5001
+07d3: 49                                                                                                             ; i32.lt_u
+07d4: 0d 00                                                                                                          ; br_if 0
+07d6: 0b                                                                                                             ; end
+07d7: 0b                                                                                                             ; end
+07d8: 20 04                                                                                                          ; local.get 4
+07da: 04 40                                                                                                          ; if
+07dc: 41 80 d0 02                                                                                                    ; i32.const 0xa800
+07e0: 20 19                                                                                                          ; local.get 25
+07e2: 36 02 00                                                                                                       ; i32.store
+07e5: 41 84 d0 02                                                                                                    ; i32.const 0xa804
+07e9: 20 1a                                                                                                          ; local.get 26
+07eb: 36 02 00                                                                                                       ; i32.store
+07ee: 20 19                                                                                                          ; local.get 25
+07f0: 0f                                                                                                             ; return
+07f1: 0b                                                                                                             ; end
+07f2: 41 00                                                                                                          ; i32.const 0
+07f4: 0b                                                                                                             ; end
 
 ; === F8 - nfa_exec (body 22 B) ===
-07ea: 96 80 80 80 00                                                                                                 ; body_size = 22 (padded)
-07ef: 00                                                                                                             ; 0 locals
-07f0: 20 00                                                                                                          ; local.get 0
-07f2: 20 01                                                                                                          ; local.get 1
-07f4: 20 02                                                                                                          ; local.get 2
-07f6: 20 03                                                                                                          ; local.get 3
-07f8: 20 04                                                                                                          ; local.get 4
-07fa: 41 00                                                                                                          ; i32.const 0
-07fc: 41 00                                                                                                          ; i32.const 0
-07fe: 41 00                                                                                                          ; i32.const 0
-0800: 41 00                                                                                                          ; i32.const 0
-0802: 10 07                                                                                                          ; call 7 (nfa_exec_fast)
-0804: 0b                                                                                                             ; end
+07f5: 96 80 80 80 00                                                                                                 ; body_size = 22 (padded)
+07fa: 00                                                                                                             ; 0 locals
+07fb: 20 00                                                                                                          ; local.get 0
+07fd: 20 01                                                                                                          ; local.get 1
+07ff: 20 02                                                                                                          ; local.get 2
+0801: 20 03                                                                                                          ; local.get 3
+0803: 20 04                                                                                                          ; local.get 4
+0805: 41 00                                                                                                          ; i32.const 0
+0807: 41 00                                                                                                          ; i32.const 0
+0809: 41 00                                                                                                          ; i32.const 0
+080b: 41 00                                                                                                          ; i32.const 0
+080d: 10 07                                                                                                          ; call 7 (nfa_exec_fast)
+080f: 0b                                                                                                             ; end
