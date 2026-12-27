@@ -426,7 +426,7 @@
 03e6: fd 2c                                                                                                          ; i8x16.ge_u
 03e8: 20 0f                                                                                                          ; local.get 15
 03ea: 20 0e                                                                                                          ; local.get 14
-03ec: fd 2e                                                                                                          ; i8x16.le_u
+03ec: fd 2a                                                                                                          ; i8x16.le_u
 03ee: fd 4e                                                                                                          ; v128.and
 03f0: fd 64                                                                                                          ; i8x16.bitmask
 03f2: 21 07                                                                                                          ; local.set 7

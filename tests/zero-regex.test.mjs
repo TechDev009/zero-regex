@@ -103,6 +103,10 @@ test("SIMD prefilter handles 16-byte boundaries, tail, OR, and ranges accurately
   const date = await createZeroRegex("\\d{4}-\\d{2}-\\d{2}");
   assert.equal(date.prefilter.mode, 3);
   assert.deepEqual(date.exec(".".repeat(19) + "2026-12-28!"), { start: 19, end: 29, match: "2026-12-28" });
+  assert.equal(date.test(".".repeat(64) + "abcd-ef-gh"), false);
+  // Ensure mode 3 skips non-digits strictly (not via i16x8.ne bug)
+  assert.equal(date.test("a".repeat(64)), false);
+  assert.equal(date.test("a".repeat(32) + "9999-12-31"), true);
 });
 
 test("catastrophic ReDoS patterns finish in milliseconds", async () => {
