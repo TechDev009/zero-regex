@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>zero-regex — ReDoS-Proof 1.5 KB Verified WebAssembly Regex Engine</title>
+  <title>zero-regex — ReDoS-Proof 2 KB SIMD WebAssembly Regex Engine</title>
   <meta name="color-scheme" content="dark light">
   <style>
     :root {
@@ -38,7 +38,7 @@
 <body>
   <main class="wrap">
     <h1>zero<span>-regex</span></h1>
-    <p class="sub">Interactive browser demo running the <strong>1,536-byte</strong> zero-import Thompson NFA WebAssembly engine verified by <code>zero verify-wasm-leaf</code> (<code>5/5</code> bounded loops, <code>0</code> disagreements). Strictly <code>O(n &times; m)</code> — try any catastrophic ReDoS pattern on 100,000 characters.</p>
+    <p class="sub">Interactive browser demo running the <strong>2,064-byte</strong> zero-import <code>v128</code> SIMD + Thompson NFA WebAssembly engine verified by <code>zero verify-wasm-leaf</code> (<code>9/9</code> functions, <code>8/8</code> bounded loops, <code>0</code> disagreements). Strictly <code>O(n &times; m)</code> — try any catastrophic ReDoS pattern on 100,000 characters.</p>
 
     <section class="card">
       <div class="row">

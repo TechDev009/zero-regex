@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provide a guaranteed-linear, ReDoS-proof WebAssembly regular expression matcher (`wasm32-browser`, `1,536` bytes, zero imports, fixed 16-page / 1 MiB linear memory, no `memory.grow`) authored directly in instruction-framed hex (`src/wasm32/zero-regex.hex`).
+Provide a guaranteed-linear, ReDoS-proof WebAssembly regular expression matcher (`wasm32-browser`, `2,064` bytes, zero imports, fixed 16-page / 1 MiB linear memory, no `memory.grow`, `v128` SIMD prefilter) authored directly in instruction-framed hex (`src/wasm32/zero-regex.hex`).
 
 ## Users
 
