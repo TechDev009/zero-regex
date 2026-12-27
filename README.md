@@ -1,8 +1,11 @@
 # zero-regex
 
+[![CI & zerolang Verify](https://github.com/TechDev009/zero-regex/actions/workflows/ci.yml/badge.svg)](https://github.com/TechDev009/zero-regex/actions/workflows/ci.yml) [![Listed in Awesome Zerolang](https://img.shields.io/badge/Listed%20in-Awesome%20Zerolang-059669?style=flat-square)](https://techdev009.github.io/awesome-zerolang/)
+
 **Guaranteed-linear, ReDoS-proof WebAssembly regular expression engine** authored directly in instruction-framed hex for Vercel Labs' [`zerolang`](https://github.com/vercel-labs/zerolang).
 
-- **1,369 bytes** (`src/wasm32/zero-regex.wasm`) — zero imports, zero dependencies, zero `memory.grow`
+- **1,536 bytes** (`src/wasm32/zero-regex.wasm`, `sha256:c8faa0fab73c9e2cdfbe5a48827840974938e8df81f5911e7ef84ad0ecfa893b`) — zero imports, zero dependencies, zero `memory.grow`
+- **Formally verified by `zero verify-wasm-leaf`** (`zerolang-wasm32-browser-v1`): `7/7` functions verified, `673` instructions, `5/5` bounded loops, `0` indirect calls, `0` decoder disagreements, `maxStackDepth = 9`
 - **Strictly `O(n × m)` worst-case time** — iterative PikeVM-lite Thompson NFA (zero backtracking, zero recursion)
 - **Fail-closed bounds** — caps NFA size at `1,024` instructions, stack depth at `1,024`, epsilon iterations at `4,096` per step, fixed 16-page (`1 MiB`) linear memory
 - **Works everywhere** — Node.js, Deno, Bun, Cloudflare Workers, and all modern browsers via standard WebAssembly 1.0 MVP scalar instructions
