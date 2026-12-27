@@ -4,26 +4,31 @@
 
 **Guaranteed-linear, ReDoS-proof WebAssembly regular expression engine** authored directly in instruction-framed hex for Vercel Labs' [`zerolang`](https://github.com/vercel-labs/zerolang).
 
-- **2,064 bytes** (`src/wasm32/zero-regex.wasm`, `sha256:ad81ec93f405af44cc72bd2d5037abe0b04619da5304dd4edc5dc773617f0fd6`) — zero imports, zero dependencies, zero `memory.grow`
-- **`v128` SIMD prefilter** (`i8x16.eq` + `i8x16.bitmask` + confirm byte, two-byte OR, byte-range scan) — **50× faster** on full scans and **2.1× faster than V8 `RegExp`** on 156 KB `not_present_xyz`!
-- **Formally verified by `zero verify-wasm-leaf`** (`zerolang-wasm32-browser-v1`): `9/9` functions verified, `950` instructions, `8/8` bounded loops, `usesSimd: true`, `0` indirect calls, `0` decoder disagreements
-- **Strictly `O(n × m)` worst-case time** — iterative PikeVM-lite Thompson NFA (zero backtracking, zero recursion)
+- **2,836 bytes** (`src/wasm32/zero-regex.wasm`, `sha256:61974bbaca658ae912ca1ef9084e035838fa6529e6b1cb02200d071f75dcfa46`) — zero imports, zero dependencies, zero `memory.grow`
+- **64B-unrolled `v128` SIMD + interior anchor prefilter** (1-byte & 2-byte parallel `(v[i]==b0 & v[i+off1]==b1)` scan, rare interior literal pair, prefix-class anchor, two-byte OR, byte-range scan) — **4.7×–136× faster than V8 `RegExp`** on full-scan 156 KB inputs!
+- **Formally verified by `zero verify-wasm-leaf`** (`zerolang-wasm32-browser-v1`): `9/9` functions verified, `1,305` instructions, `9/9` bounded loops, `usesSimd: true`, `0` indirect calls, `maxStackDepth: 9`, `maxGrowPages: 0`, `0` decoder disagreements
+- **Strictly `O(n × m)` worst-case time** — iterative PikeVM-lite Thompson NFA (zero backtracking, zero recursion) with `anchored = 2` prefix-anchored verification so false positives abort the instant the NFA dies
 - **Zero-allocation JS wrapper** (`TextEncoder.encodeInto` directly into WASM linear memory)
 - **Fail-closed bounds** — caps NFA size at `1,024` instructions, stack depth at `1,024`, epsilon iterations at `4,096` per step, fixed 16-page (`1 MiB`) linear memory
 - **Works everywhere** — Node.js, Deno, Bun, Cloudflare Workers, and all modern browsers via WebAssembly
 
 ## Benchmarks
 
-### Normal Input (156 KB text) — SIMD Prefilter & `encodeInto`
+### Full-Scan Benchmark (~156 KB text, match at END) — `npm run bench:normal`
 
-| Pattern | Before (scalar NFA) | After (`v128` SIMD) | Native JS `RegExp` |
-| --- | ---: | ---: | ---: |
-| `not_present_xyz` (miss scan) | `1.221 ms` | **`0.024 ms`** (bytes) / **`0.025 ms`** (str) | `0.052 ms` |
-| `brown fox` | `0.019 ms` | **`0.004 ms`** (bytes) / **`0.006 ms`** (str) | `0.0001 ms` |
-| `\d{4}-\d{2}-\d{2}` | `0.018 ms` | **`0.003 ms`** (bytes) / **`0.005 ms`** (str) | `0.0003 ms` |
-| email pattern | `0.020 ms` | **`0.004 ms`** (bytes) / **`0.006 ms`** (str) | `0.0008 ms` |
+Every pattern scans the entire ~156 KB buffer before matching at the end (or missing). Same pattern, same input, warmed up, 300 iterations:
 
-### ReDoS Immunity (Catastrophic Backtracking Attacks)
+| Pattern | Previous (16B SIMD) | Current (64B SIMD + Anchors) | Native JS `RegExp` | Speedup vs JS |
+| --- | ---: | ---: | ---: | ---: |
+| `\d{4}-\d{2}-\d{2}` | `0.017 ms` | **`0.0088 ms`** (bytes) / **`0.0103 ms`** (str) | `0.0581 ms` | **6.6× / 5.7×** |
+| `brown fox` | `0.016 ms` | **`0.0076 ms`** (bytes) / **`0.0098 ms`** (str) | `0.0725 ms` | **9.6× / 7.4×** |
+| `not_present_xyz` | `0.014 ms` | **`0.0081 ms`** (bytes) / **`0.0093 ms`** (str) | `0.0440 ms` | **5.4× / 4.7×** |
+| email (clean full-scan) | `3.012 ms` | **`0.0072 ms`** (bytes) / **`0.0080 ms`** (str) | `0.9744 ms` | **136.1× / 122.1×** |
+| email (1,420 false `@user`) | — | **`0.0268 ms`** (bytes) / **`0.0263 ms`** (str) | `0.9544 ms` | **35.6× / 36.3×** |
+
+*(Note: on tiny inputs or when a match occurs in the first ~100 bytes, V8 `RegExp` avoids WASM boundary/UTF-8 encoding overhead and finishes in sub-microsecond time.)*
+
+### ReDoS Immunity (Catastrophic Backtracking Attacks) — `npm run bench`
 
 | Pattern | `zero-regex` (WASM) | Native JS `RegExp` |
 | --- | ---: | ---: |

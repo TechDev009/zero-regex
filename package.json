@@ -1,7 +1,7 @@
 {
   "name": "zero-regex",
   "version": "0.1.0",
-  "description": "Guaranteed-linear, ReDoS-proof WebAssembly regex engine with v128 SIMD prefilter, verified by zerolang (2,064 bytes, zero deps)",
+  "description": "Guaranteed-linear, ReDoS-proof WebAssembly regex engine with 64B v128 SIMD + interior anchors, verified by zerolang (2,836 bytes, zero deps)",
   "type": "module",
   "main": "./src/index.mjs",
   "types": "./src/index.d.ts",
@@ -23,7 +23,8 @@
   ],
   "scripts": {
     "test": "node --test tests/zero-regex.test.mjs",
-    "bench": "node bench/redos.mjs"
+    "bench": "node bench/redos.mjs",
+    "bench:normal": "node bench/normal.mjs"
   },
   "keywords": [
     "regex",

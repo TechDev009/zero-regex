@@ -1,8 +1,9 @@
 /**
  * zero-regex — guaranteed-linear, ReDoS-proof WebAssembly regex engine.
  *
- * The matcher runs inside a 2,064-byte, zero-import, zero-backtracking
- * Thompson NFA / PikeVM-lite WebAssembly module authored in zerolang hex.
+ * The matcher runs inside a 2,836-byte, zero-import, zero-backtracking
+ * 64B-unrolled v128 SIMD + Thompson NFA / PikeVM-lite WebAssembly module
+ * authored in zerolang hex.
  * Worst-case time is strictly O(n * m) for input length n and NFA size m.
  */
 
