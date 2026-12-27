@@ -109,6 +109,65 @@ test("SIMD prefilter handles 16-byte boundaries, tail, OR, and ranges accurately
   assert.equal(date.test("a".repeat(32) + "9999-12-31"), true);
 });
 
+test("interior anchors, 64B SIMD boundaries, false positives, and scalar tail", async () => {
+  // Bidirectional fixed-literal anchor ("brown fox" pairs 'b'@0 and 'x'@8)
+  const foxInfo = compileNfa("brown fox");
+  assert.equal(foxInfo.anchor?.kind, "fixed");
+  assert.equal(foxInfo.anchor?.off1 > 0, true);
+  const fox = await createZeroRegex("brown fox");
+  for (const pad of [0, 1, 15, 16, 47, 48, 55, 56, 63, 64, 65, 127, 128]) {
+    const s = "x".repeat(pad) + "brown fox" + "!".repeat(10);
+    assert.deepEqual(fox.exec(s), { start: pad, end: pad + 9, match: "brown fox" }, `fox pad=${pad}`);
+  }
+  // Match beyond the 512 KiB SIMD window (exercises 64B -> 16B -> scalar tail fallback)
+  const longPad = "a".repeat(540_000);
+  assert.deepEqual(fox.exec(longPad + "brown fox!"), {
+    start: 540_000,
+    end: 540_009,
+    match: "brown fox",
+  });
+  assert.equal(fox.test(longPad + "brown cat!"), false);
+
+  // Prefix-class anchor with false-positive '@' tokens, index 0, and matchAll
+  const emailPat = "[\\w.+-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+";
+  const emailInfo = compileNfa(emailPat);
+  assert.equal(emailInfo.anchor?.kind, "prefix-class");
+  const email = await createZeroRegex(emailPat);
+  assert.equal(email.test("@"), false);
+  assert.equal(email.test("@user bad@ a@x no-domain"), false);
+  assert.equal(email.test("a@x@foo.com"), true);
+  assert.deepEqual(email.exec("a@x@foo.com"), { start: 2, end: 11, match: "x@foo.com" });
+  assert.deepEqual(
+    email.matchAll("@hi a@b one@example.com ping @two dev+test@sub.example.org!"),
+    [
+      { start: 8, end: 23, match: "one@example.com" },
+      { start: 34, end: 58, match: "dev+test@sub.example.org" },
+    ]
+  );
+
+  // Star and bounded-min prefix classes
+  const starAt = await createZeroRegex("[a-z]*@");
+  assert.deepEqual(starAt.exec("123@"), { start: 3, end: 4, match: "@" });
+  const min2At = await createZeroRegex("[a-z]{2,}@");
+  assert.equal(min2At.test("12a@"), false);
+  assert.deepEqual(min2At.exec("12a@ ok ab@"), { start: 8, end: 11, match: "ab@" });
+
+  // Fixed-offset date matchAll across false-positive dashes
+  const date = await createZeroRegex("\\d{4}-\\d{2}-\\d{2}");
+  assert.deepEqual(date.matchAll("a-b-c 2026-01-02 --- 9999-12-31"), [
+    { start: 6, end: 16, match: "2026-01-02" },
+    { start: 21, end: 31, match: "9999-12-31" },
+  ]);
+  // Verify date match beyond 512 KiB SIMD window works via scalar tail
+  const longDate = "x".repeat(540_000) + "2026-12-28";
+  assert.deepEqual(date.exec(longDate), { start: 540_000, end: 540_010, match: "2026-12-28" });
+
+  // Interior ^ (BOL) disables interior anchoring so candStart > 0 never fakes pos=0
+  assert.equal(compileNfa("a^b").anchor, null);
+  const bol = await createZeroRegex("a^b");
+  assert.equal(bol.test("xab"), false);
+});
+
 test("catastrophic ReDoS patterns finish in milliseconds", async () => {
   const attacks = [
     ["^(a+)+$", "a".repeat(100_000) + "!"],

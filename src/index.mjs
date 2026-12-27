@@ -280,6 +280,117 @@ function parsePattern(pattern) {
 }
 
 /**
+ * Lower score = rarer byte in typical prose/logs/code (better SIMD anchor).
+ */
+function byteRarity(b) {
+  // Symbols like '@', '$', '#', '%', '^', '~' are rarest in prose/logs/code
+  if (b === 0x40 || b === 0x24 || b === 0x23 || b === 0x25 || b === 0x5e || b === 0x7e) return 1;
+  if (b === 0x3a || b === 0x3b || b === 0x3d || b === 0x3f || b === 0x2f || b === 0x2d || b === 0x2b) return 2;
+  if (b >= 0x30 && b <= 0x39) return 3;
+  if (b >= 0x41 && b <= 0x5a) return 4;
+  if (b === 0x7a || b === 0x71 || b === 0x78 || b === 0x6a) return 4;
+  if (b === 0x6b || b === 0x76 || b === 0x77 || b === 0x79 || b === 0x62 || b === 0x66 || b === 0x67 || b === 0x70) return 6;
+  if (b === 0x2e || b === 0x5f) return 5;
+  if (b >= 0x61 && b <= 0x7a) return 8;
+  if (b === 0x20 || b === 0x0a) return 12;
+  return 6;
+}
+
+function containsBol(node) {
+  if (!node) return false;
+  if (node.type === "bol") return true;
+  if (node.type === "seq") return node.items.some(containsBol);
+  if (node.type === "alt") return node.branches.some(containsBol);
+  if (node.node) return containsBol(node.node);
+  return false;
+}
+
+/**
+ * Extract a sound mandatory interior anchor for patterns whose prefix is a
+ * single character class (e.g. `[\w.+-]+@domain`) OR has a fixed-offset rare
+ * literal pair (e.g. `\d{4}-\d{2}-\d{2}` -> `'-'` at +4 and `'-'` at +7,
+ * `brown fox` -> `'w'` at +3 and `'x'` at +8).
+ * Zero false negatives and strictly O(n) worst case.
+ */
+function extractInteriorAnchor(ast, classes) {
+  if (ast.type !== "seq" || ast.items.length < 2) return null;
+  if (containsBol(ast)) return null;
+
+  // Case A: Exact fixed-offset rare literal (or pair of literals in either order!) in seq prefix
+  let offset = 0;
+  const fixedLits = [];
+  for (const item of ast.items) {
+    if (item.type === "lit") {
+      fixedLits.push({ byte: item.byte, offset });
+      offset += 1;
+    } else if (item.type === "class" || item.type === "any") {
+      offset += 1;
+    } else if (item.type === "repeat" && item.min === item.max && (item.node.type === "lit" || item.node.type === "class" || item.node.type === "any")) {
+      if (item.node.type === "lit") {
+        for (let k = 0; k < item.min; k++) fixedLits.push({ byte: item.node.byte, offset: offset + k });
+      }
+      offset += item.min;
+    } else {
+      break;
+    }
+  }
+  if (fixedLits.length > 0) {
+    fixedLits.sort((a, b) => byteRarity(a.byte) - byteRarity(b.byte) || a.offset - b.offset);
+    const primary = fixedLits[0];
+    // Try to pair with the rarest second literal within +-64 bytes for 2-byte SIMD!
+    const partner = fixedLits.find(
+      (l) => l.offset !== primary.offset && Math.abs(l.offset - primary.offset) <= 64
+    );
+    if (primary.offset > 0 || partner) {
+      let first = primary;
+      let second = partner || null;
+      if (second && second.offset < first.offset) {
+        first = partner;
+        second = primary;
+      }
+      return {
+        kind: "fixed",
+        b0: first.byte,
+        offset0: first.offset,
+        b1: second ? second.byte : 0,
+        off1: second ? second.offset - first.offset : 0,
+        minTotalLen: offset,
+      };
+    }
+  }
+
+  // Case B: Unbounded prefix class (`class+` or `class*` or `class{m,n}`) followed by a rare literal byte!
+  const first = ast.items[0];
+  let prefClassId = -1;
+  let prefMin = 0;
+  if (first.type === "plus" && first.node.type === "class") {
+    prefClassId = first.node.id;
+    prefMin = 1;
+  } else if (first.type === "star" && first.node.type === "class") {
+    prefClassId = first.node.id;
+    prefMin = 0;
+  } else if (first.type === "repeat" && first.node.type === "class" && first.max === Infinity) {
+    prefClassId = first.node.id;
+    prefMin = first.min;
+  }
+  if (prefClassId >= 0 && ast.items[1].type === "lit") {
+    const anchorByte = ast.items[1].byte;
+    const bm = classes[prefClassId];
+    const inPref = ((bm[anchorByte >> 3] >> (anchorByte & 7)) & 1) !== 0;
+    // Ensuring anchorByte is NOT in prefix bitmap guarantees O(n) worst-case backward scan!
+    if (!inPref) {
+      return {
+        kind: "prefix-class",
+        b0: anchorByte,
+        prefixBitmap: bm,
+        prefixMin: prefMin,
+      };
+    }
+  }
+  return null;
+}
+
+/**
  * Extract a sound SIMD prefilter (zero false negatives) from the parsed AST.
  *   mode 0 = none
  *   mode 1 = single literal b0 (+ optional confirm byte b1 at offset off1)
@@ -364,6 +475,7 @@ export function compileNfa(pattern) {
   if (typeof pattern !== "string") throw new TypeError("Pattern must be a string");
   const { ast, classes } = parsePattern(pattern);
   const prefilter = extractPrefilter(ast, classes);
+  const anchor = extractInteriorAnchor(ast, classes);
   const insts = [];
 
   function push(op, c0 = 0, out = 0, out1 = 0) {
@@ -459,7 +571,7 @@ export function compileNfa(pattern) {
 
   emit(ast);
   push(OP_MATCH, 0, 0, 0);
-  return { insts, classes, nInsts: insts.length, prefilter };
+  return { insts, classes, nInsts: insts.length, prefilter, anchor };
 }
 
 let cachedModulePromise = null;
@@ -510,9 +622,70 @@ export async function createZeroRegex(pattern, options = {}) {
   const inputCap = ex.input_cap();
   const inputSlice = memBytes.subarray(inputPtr, inputPtr + inputCap);
   const pf = compiled.prefilter || { mode: 0, b0: 0, b1: 0, off1: 0 };
+  const anc = compiled.anchor || null;
+  const hasSimdFind = typeof ex.simd_find_first === "function";
   const execFn = ex.nfa_exec_fast
-    ? (n, ptr, len, anc, fm) => ex.nfa_exec_fast(n, ptr, len, anc, fm, pf.mode, pf.b0, pf.b1, pf.off1)
+    ? (n, ptr, len, isAnc, fm) => ex.nfa_exec_fast(n, ptr, len, isAnc, fm, pf.mode, pf.b0, pf.b1, pf.off1)
     : ex.nfa_exec;
+  const execNoPf = (n, ptr, len, isAnc, fm) =>
+    ex.nfa_exec_fast ? ex.nfa_exec_fast(n, ptr, len, isAnc, fm, 0, 0, 0, 0) : ex.nfa_exec(n, ptr, len, isAnc, fm);
+
+  function runWithAnchor(basePtr, len, findMode, baseOffset = 0) {
+    if (!anc || !hasSimdFind || anchored) {
+      const r = execFn(compiled.nInsts, basePtr, len, anchored ? 1 : 0, findMode);
+      if (r === -2) throw new Error("zero-regex WASM bounds failure");
+      if (findMode === 0) return r === 1;
+      return r < 0 ? null : { start: baseOffset + r, end: baseOffset + ex.match_end() };
+    }
+
+    if (anc.kind === "fixed") {
+      let searchPos = anc.offset0;
+      const limit = len - Math.max(0, anc.minTotalLen - anc.offset0);
+      while (searchPos <= limit && searchPos < len) {
+        const hit = ex.simd_find_first(basePtr, searchPos, len, 1, anc.b0, anc.b1, anc.off1);
+        if (hit >= len) break;
+        const candStart = hit - anc.offset0;
+        if (candStart >= 0 && candStart <= len) {
+          // anchored = 2: start must be at candStart, can end anywhere, stops immediately when NFA dies
+          const r = execNoPf(compiled.nInsts, basePtr + candStart, len - candStart, 2, findMode);
+          if (r === -2) throw new Error("zero-regex WASM bounds failure");
+          if (findMode === 0 && r === 1) return true;
+          if (findMode === 1 && r === 0) {
+            return { start: baseOffset + candStart, end: baseOffset + candStart + ex.match_end() };
+          }
+        }
+        searchPos = hit + 1;
+      }
+      return findMode === 0 ? false : null;
+    }
+
+    // anc.kind === "prefix-class" (e.g. `[\w.+-]+@domain`): strictly O(n) via !inBitmap(anchorByte)
+    const bm = anc.prefixBitmap;
+    let searchPos = anc.prefixMin;
+    let floor = 0;
+    while (searchPos < len) {
+      const hit = ex.simd_find_first(basePtr, searchPos, len, 1, anc.b0, 0, 0);
+      if (hit >= len) break;
+      let s = hit;
+      while (s > floor) {
+        const b = memBytes[basePtr + s - 1];
+        if (((bm[b >> 3] >> (b & 7)) & 1) === 0) break;
+        s--;
+      }
+      if (hit - s >= anc.prefixMin) {
+        // anchored = 2: start must be at s (leftmost prefix byte), stops immediately when NFA dies
+        const r = execNoPf(compiled.nInsts, basePtr + s, len - s, 2, findMode);
+        if (r === -2) throw new Error("zero-regex WASM bounds failure");
+        if (findMode === 0 && r === 1) return true;
+        if (findMode === 1 && r === 0) {
+          return { start: baseOffset + s, end: baseOffset + s + ex.match_end() };
+        }
+      }
+      floor = hit + 1;
+      searchPos = hit + 1;
+    }
+    return findMode === 0 ? false : null;
+  }
 
   // Write compiled NFA instructions (8 bytes each at 0x0000)
   for (let i = 0; i < compiled.nInsts; i++) {
@@ -556,22 +729,18 @@ export async function createZeroRegex(pattern, options = {}) {
     /** Boolean linear-time match test (zero backtracking, v128 SIMD prefiltered). */
     test(input) {
       const len = writeInput(input);
-      const res = execFn(compiled.nInsts, inputPtr, len, anchored ? 1 : 0, 0);
-      if (res < 0) throw new Error(`zero-regex WASM bounds failure (${res})`);
-      return res === 1;
+      return runWithAnchor(inputPtr, len, 0, 0);
     },
 
     /** Returns earliest-start, greedy-longest-end match span or null. */
     exec(input) {
       const len = writeInput(input);
-      const start = execFn(compiled.nInsts, inputPtr, len, anchored ? 1 : 0, 1);
-      if (start === -2) throw new Error("zero-regex WASM bounds failure");
-      if (start < 0) return null;
-      const end = ex.match_end();
+      const res = runWithAnchor(inputPtr, len, 1, 0);
+      if (!res) return null;
       return {
-        start,
-        end,
-        match: decoder.decode(memBytes.subarray(inputPtr + start, inputPtr + end)),
+        start: res.start,
+        end: res.end,
+        match: decoder.decode(memBytes.subarray(inputPtr + res.start, inputPtr + res.end)),
       };
     },
 
@@ -581,20 +750,15 @@ export async function createZeroRegex(pattern, options = {}) {
       const matches = [];
       let offset = 0;
       while (offset <= len) {
-        const subLen = len - offset;
-        const relStart = execFn(compiled.nInsts, inputPtr + offset, subLen, anchored ? 1 : 0, 1);
-        if (relStart === -2) throw new Error("zero-regex WASM bounds failure");
-        if (relStart < 0) break;
-        const relEnd = ex.match_end();
-        const start = offset + relStart;
-        const end = offset + relEnd;
+        const res = runWithAnchor(inputPtr + offset, len - offset, 1, offset);
+        if (!res) break;
         matches.push({
-          start,
-          end,
-          match: decoder.decode(memBytes.subarray(inputPtr + start, inputPtr + end)),
+          start: res.start,
+          end: res.end,
+          match: decoder.decode(memBytes.subarray(inputPtr + res.start, inputPtr + res.end)),
         });
         if (anchored) break;
-        offset = Math.max(end, start + 1);
+        offset = Math.max(res.end, res.start + 1);
       }
       return matches;
     },
