@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>zero-regex — ReDoS-Proof 1.3 KB WebAssembly Regex Engine</title>
+  <meta name="color-scheme" content="dark light">
+  <style>
+    :root {
+      --bg: #07090b; --surface: #0f1316; --border: rgba(255,255,255,.12);
+      --text: #f0f4f2; --muted: #8e9a95; --accent: #34d399; --err: #f87171;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.25rem; }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -.03em; }
+    h1 span { color: var(--accent); }
+    p.sub { color: var(--muted); margin: 0 0 1.8rem; max-width: 62ch; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.2rem; }
+    label { display: block; font-family: var(--mono); font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .35rem; }
+    input, textarea { width: 100%; background: #050708; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; font-family: var(--mono); font-size: .88rem; }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: end; margin-bottom: .9rem; }
+    button { background: var(--accent); color: #04140e; border: none; border-radius: 8px; padding: .62rem 1rem; font-weight: 700; cursor: pointer; font-family: var(--mono); font-size: .82rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 0; }
+    .presets button { background: transparent; color: var(--muted); border: 1px solid var(--border); font-weight: 500; padding: .3rem .6rem; font-size: .74rem; }
+    .presets button:hover { color: var(--accent); border-color: var(--accent); }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .m { background: #050708; border: 1px solid var(--border); border-radius: 10px; padding: .7rem .85rem; }
+    .m dt { font-family: var(--mono); font-size: .68rem; color: var(--muted); text-transform: uppercase; }
+    .m dd { margin: .15rem 0 0; font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+    .matches { margin-top: 1rem; font-family: var(--mono); font-size: .8rem; color: var(--muted); word-break: break-all; }
+    .err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>zero<span>-regex</span></h1>
+    <p class="sub">Interactive browser demo running the <strong>1,369-byte</strong> zero-import Thompson NFA WebAssembly engine authored in <code>zerolang</code> hex. Strictly <code>O(n &times; m)</code> — try any catastrophic ReDoS pattern on 100,000 characters.</p>
+
+    <section class="card">
+      <div class="row">
+        <div>
+          <label for="pattern">Pattern</label>
+          <input id="pattern" value="^(a+)+$">
+        </div>
+        <button id="run">Run WASM</button>
+      </div>
+      <label for="input">Input text</label>
+      <textarea id="input" rows="3"></textarea>
+      <div class="presets">
+        <button data-p="^(a+)+$" data-n="100000" data-s="!">ReDoS: ^(a+)+$ (100k)</button>
+        <button data-p="^([a-zA-Z]+)*$" data-n="100000" data-s="!">ReDoS: ^([a-zA-Z]+)*$ (100k)</button>
+        <button data-p="^(a|aa)+$" data-n="100000" data-s="b">ReDoS: ^(a|aa)+$ (100k)</button>
+        <button data-p="[\w.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+" data-text="contact dev+zero@example.co.uk or hi@zerolang.ai">Email matchAll</button>
+      </div>
+
+      <dl class="metrics">
+        <div class="m"><dt>Matched</dt><dd id="out-match">—</dd></div>
+        <div class="m"><dt>WASM Time</dt><dd id="out-time">—</dd></div>
+        <div class="m"><dt>Input Bytes</dt><dd id="out-len">—</dd></div>
+        <div class="m"><dt>NFA Insts</dt><dd id="out-insts">—</dd></div>
+      </dl>
+      <div id="out-extra" class="matches"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createZeroRegex } from "../src/index.mjs";
+    const pEl = document.getElementById("pattern");
+    const iEl = document.getElementById("input");
+    const mEl = document.getElementById("out-match");
+    const tEl = document.getElementById("out-time");
+    const lEl = document.getElementById("out-len");
+    const nEl = document.getElementById("out-insts");
+    const eEl = document.getElementById("out-extra");
+
+    iEl.value = "a".repeat(100_000) + "!";
+
+    async function run() {
+      eEl.className = "matches";
+      try {
+        const re = await createZeroRegex(pEl.value, { wasm: "../src/wasm32/zero-regex.wasm" });
+        const t0 = performance.now();
+        const ok = re.test(iEl.value);
+        const dt = performance.now() - t0;
+        const all = ok ? re.matchAll(iEl.value).slice(0, 10) : [];
+        mEl.textContent = String(ok);
+        tEl.textContent = `${dt.toFixed(2)} ms`;
+        lEl.textContent = iEl.value.length.toLocaleString();
+        nEl.textContent = String(re.instructionCount);
+        eEl.textContent = all.length ? `Matches: ${JSON.stringify(all)}` : "Zero backtracking steps executed.";
+      } catch (err) {
+        mEl.textContent = "ERROR";
+        eEl.className = "matches err";
+        eEl.textContent = err.message;
+      }
+    }
+
+    document.getElementById("run").addEventListener("click", run);
+    document.querySelectorAll(".presets button").forEach((b) => {
+      b.addEventListener("click", () => {
+        pEl.value = b.dataset.p;
+        iEl.value = b.dataset.text ?? ("a".repeat(Number(b.dataset.n)) + b.dataset.s);
+        run();
+      });
+    });
+    run();
+  </script>
+</body>
+</html>

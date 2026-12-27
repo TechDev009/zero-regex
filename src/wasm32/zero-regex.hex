@@ -1,0 +1,656 @@
+; zero-regex — guaranteed-linear, ReDoS-proof Thompson NFA / PikeVM-lite regex engine
+; Target: wasm32-browser (zerolang-wasm32-browser-v1), zero imports, 16 pages (1 MiB, min=max=16)
+; Memory: 0x0000..0x3FFF insts | 0x4000..0x4FFF classes | 0x5000..0xA7FF runtime | 0xA800 scratch | 0xB000+ input
+
+0000: 00 61 73 6d 01 00 00 00          ; \0asm, version 1
+0008: 01 9b 80 80 80 00                ; type section, padded size 27
+000e: 03                               ; 3 function types
+000f: 60 09 7f 7f 7f 7f 7f 7f 7f 7f 7f 01 7f ; T0: (9 x i32) -> i32  [add_states]
+001c: 60 00 01 7f                      ; T1: () -> i32         [getters, next_gen]
+0020: 60 05 7f 7f 7f 7f 7f 01 7f       ; T2: (5 x i32) -> i32  [nfa_exec]
+0029: 03 88 80 80 80 00                ; function section, padded size 8
+002f: 07 00 01 01 01 01 01 02          ; 7 funcs: F0=T0, F1..F5=T1, F6=T2
+0037: 05 84 80 80 80 00                ; memory section, padded size 4
+003d: 01 01 10 10                      ; 1 memory: min=16, max=16 pages (1 MiB)
+0041: 07 c7 80 80 80 00                ; export section, padded size 71
+0047: 06                               ; 6 exports
+0048: 06 6d 65 6d 6f 72 79 02 00       ; "memory" -> mem 0
+0051: 09 69 6e 70 75 74 5f 70 74 72 00 02 ; "input_ptr" -> func 2
+005d: 09 69 6e 70 75 74 5f 63 61 70 00 03 ; "input_cap" -> func 3
+0069: 0b 6d 61 74 63 68 5f 73 74 61 72 74 00 04 ; "match_start" -> func 4
+0077: 09 6d 61 74 63 68 5f 65 6e 64 00 05 ; "match_end" -> func 5
+0083: 08 6e 66 61 5f 65 78 65 63 00 06 ; "nfa_exec" -> func 6
+008e: 0a c5 89 80 80 00 07             ; code section, padded size 1221, 7 bodies
+
+; === F0: add_states (body 442 B) ===
+0095: ba 83 80 80 00                   ; body_size = 442 (padded)
+009a: 01 08 7f                         ; locals: 8 x i32 (sp=9, iter=10, pc=11, st=12, addr=13, op=14, out=15, out1=16)
+009d: 41 80 a0 02                      ; i32.const 0x9000
+00a1: 20 03                            ; local.get 3
+00a3: 3b 01 00                         ; i32.store16
+00a6: 41 80 b0 02                      ; i32.const 0x9800
+00aa: 20 04                            ; local.get 4
+00ac: 36 02 00                         ; i32.store
+00af: 41 01                            ; i32.const 1
+00b1: 21 09                            ; local.set 9
+00b3: 41 00                            ; i32.const 0
+00b5: 21 0a                            ; local.set 10
+00b7: 02 40                            ; block
+00b9: 03 40                            ; loop
+00bb: 20 09                            ; local.get 9
+00bd: 45                               ; i32.eqz
+00be: 0d 01                            ; br_if 1
+00c0: 20 0a                            ; local.get 10
+00c2: 41 80 20                         ; i32.const 0x1000
+00c5: 4f                               ; i32.ge_u
+00c6: 0d 01                            ; br_if 1
+00c8: 20 0a                            ; local.get 10
+00ca: 41 01                            ; i32.const 1
+00cc: 6a                               ; i32.add
+00cd: 21 0a                            ; local.set 10
+00cf: 20 09                            ; local.get 9
+00d1: 41 01                            ; i32.const 1
+00d3: 6b                               ; i32.sub
+00d4: 22 09                            ; local.tee 9
+00d6: 41 01                            ; i32.const 1
+00d8: 74                               ; i32.shl
+00d9: 2f 01 80 a0 02                   ; i32.load16_u offset=0x9000
+00de: 21 0b                            ; local.set 11
+00e0: 20 09                            ; local.get 9
+00e2: 41 02                            ; i32.const 2
+00e4: 74                               ; i32.shl
+00e5: 28 02 80 b0 02                   ; i32.load offset=0x9800
+00ea: 21 0c                            ; local.set 12
+00ec: 20 0b                            ; local.get 11
+00ee: 20 05                            ; local.get 5
+00f0: 4f                               ; i32.ge_u
+00f1: 0d 00                            ; br_if 0
+00f3: 20 0b                            ; local.get 11
+00f5: 41 80 08                         ; i32.const 0x400
+00f8: 4f                               ; i32.ge_u
+00f9: 0d 00                            ; br_if 0
+00fb: 20 0b                            ; local.get 11
+00fd: 41 02                            ; i32.const 2
+00ff: 74                               ; i32.shl
+0100: 28 02 80 80 02                   ; i32.load offset=0x8000
+0105: 20 08                            ; local.get 8
+0107: 46                               ; i32.eq
+0108: 0d 00                            ; br_if 0
+010a: 20 0b                            ; local.get 11
+010c: 41 02                            ; i32.const 2
+010e: 74                               ; i32.shl
+010f: 20 08                            ; local.get 8
+0111: 36 02 80 80 02                   ; i32.store offset=0x8000
+0116: 20 0b                            ; local.get 11
+0118: 41 03                            ; i32.const 3
+011a: 74                               ; i32.shl
+011b: 22 0d                            ; local.tee 13
+011d: 2d 00 00                         ; i32.load8_u
+0120: 21 0e                            ; local.set 14
+0122: 20 0d                            ; local.get 13
+0124: 2f 01 02                         ; i32.load16_u offset=0x2
+0127: 21 0f                            ; local.set 15
+0129: 20 0d                            ; local.get 13
+012b: 2f 01 04                         ; i32.load16_u offset=0x4
+012e: 21 10                            ; local.set 16
+0130: 20 0e                            ; local.get 14
+0132: 41 07                            ; i32.const 7
+0134: 46                               ; i32.eq
+0135: 04 40                            ; if
+0137: 20 09                            ; local.get 9
+0139: 41 80 08                         ; i32.const 0x400
+013c: 49                               ; i32.lt_u
+013d: 04 40                            ; if
+013f: 20 09                            ; local.get 9
+0141: 41 01                            ; i32.const 1
+0143: 74                               ; i32.shl
+0144: 20 0f                            ; local.get 15
+0146: 3b 01 80 a0 02                   ; i32.store16 offset=0x9000
+014b: 20 09                            ; local.get 9
+014d: 41 02                            ; i32.const 2
+014f: 74                               ; i32.shl
+0150: 20 0c                            ; local.get 12
+0152: 36 02 80 b0 02                   ; i32.store offset=0x9800
+0157: 20 09                            ; local.get 9
+0159: 41 01                            ; i32.const 1
+015b: 6a                               ; i32.add
+015c: 21 09                            ; local.set 9
+015e: 0b                               ; end
+015f: 0c 01                            ; br 1
+0161: 0b                               ; end
+0162: 20 0e                            ; local.get 14
+0164: 41 03                            ; i32.const 3
+0166: 46                               ; i32.eq
+0167: 04 40                            ; if
+0169: 20 09                            ; local.get 9
+016b: 41 fe 07                         ; i32.const 0x3fe
+016e: 49                               ; i32.lt_u
+016f: 04 40                            ; if
+0171: 20 09                            ; local.get 9
+0173: 41 01                            ; i32.const 1
+0175: 74                               ; i32.shl
+0176: 20 10                            ; local.get 16
+0178: 3b 01 80 a0 02                   ; i32.store16 offset=0x9000
+017d: 20 09                            ; local.get 9
+017f: 41 02                            ; i32.const 2
+0181: 74                               ; i32.shl
+0182: 20 0c                            ; local.get 12
+0184: 36 02 80 b0 02                   ; i32.store offset=0x9800
+0189: 20 09                            ; local.get 9
+018b: 41 01                            ; i32.const 1
+018d: 6a                               ; i32.add
+018e: 22 09                            ; local.tee 9
+0190: 41 01                            ; i32.const 1
+0192: 74                               ; i32.shl
+0193: 20 0f                            ; local.get 15
+0195: 3b 01 80 a0 02                   ; i32.store16 offset=0x9000
+019a: 20 09                            ; local.get 9
+019c: 41 02                            ; i32.const 2
+019e: 74                               ; i32.shl
+019f: 20 0c                            ; local.get 12
+01a1: 36 02 80 b0 02                   ; i32.store offset=0x9800
+01a6: 20 09                            ; local.get 9
+01a8: 41 01                            ; i32.const 1
+01aa: 6a                               ; i32.add
+01ab: 21 09                            ; local.set 9
+01ad: 0b                               ; end
+01ae: 0c 01                            ; br 1
+01b0: 0b                               ; end
+01b1: 20 0e                            ; local.get 14
+01b3: 41 04                            ; i32.const 4
+01b5: 46                               ; i32.eq
+01b6: 04 40                            ; if
+01b8: 20 06                            ; local.get 6
+01ba: 45                               ; i32.eqz
+01bb: 04 40                            ; if
+01bd: 20 09                            ; local.get 9
+01bf: 41 80 08                         ; i32.const 0x400
+01c2: 49                               ; i32.lt_u
+01c3: 04 40                            ; if
+01c5: 20 09                            ; local.get 9
+01c7: 41 01                            ; i32.const 1
+01c9: 74                               ; i32.shl
+01ca: 20 0f                            ; local.get 15
+01cc: 3b 01 80 a0 02                   ; i32.store16 offset=0x9000
+01d1: 20 09                            ; local.get 9
+01d3: 41 02                            ; i32.const 2
+01d5: 74                               ; i32.shl
+01d6: 20 0c                            ; local.get 12
+01d8: 36 02 80 b0 02                   ; i32.store offset=0x9800
+01dd: 20 09                            ; local.get 9
+01df: 41 01                            ; i32.const 1
+01e1: 6a                               ; i32.add
+01e2: 21 09                            ; local.set 9
+01e4: 0b                               ; end
+01e5: 0b                               ; end
+01e6: 0c 01                            ; br 1
+01e8: 0b                               ; end
+01e9: 20 0e                            ; local.get 14
+01eb: 41 05                            ; i32.const 5
+01ed: 46                               ; i32.eq
+01ee: 04 40                            ; if
+01f0: 20 06                            ; local.get 6
+01f2: 20 07                            ; local.get 7
+01f4: 46                               ; i32.eq
+01f5: 04 40                            ; if
+01f7: 20 09                            ; local.get 9
+01f9: 41 80 08                         ; i32.const 0x400
+01fc: 49                               ; i32.lt_u
+01fd: 04 40                            ; if
+01ff: 20 09                            ; local.get 9
+0201: 41 01                            ; i32.const 1
+0203: 74                               ; i32.shl
+0204: 20 0f                            ; local.get 15
+0206: 3b 01 80 a0 02                   ; i32.store16 offset=0x9000
+020b: 20 09                            ; local.get 9
+020d: 41 02                            ; i32.const 2
+020f: 74                               ; i32.shl
+0210: 20 0c                            ; local.get 12
+0212: 36 02 80 b0 02                   ; i32.store offset=0x9800
+0217: 20 09                            ; local.get 9
+0219: 41 01                            ; i32.const 1
+021b: 6a                               ; i32.add
+021c: 21 09                            ; local.set 9
+021e: 0b                               ; end
+021f: 0b                               ; end
+0220: 0c 01                            ; br 1
+0222: 0b                               ; end
+0223: 20 02                            ; local.get 2
+0225: 41 80 08                         ; i32.const 0x400
+0228: 49                               ; i32.lt_u
+0229: 04 40                            ; if
+022b: 20 00                            ; local.get 0
+022d: 20 02                            ; local.get 2
+022f: 41 01                            ; i32.const 1
+0231: 74                               ; i32.shl
+0232: 6a                               ; i32.add
+0233: 20 0b                            ; local.get 11
+0235: 3b 01 00                         ; i32.store16
+0238: 20 01                            ; local.get 1
+023a: 20 02                            ; local.get 2
+023c: 41 02                            ; i32.const 2
+023e: 74                               ; i32.shl
+023f: 6a                               ; i32.add
+0240: 20 0c                            ; local.get 12
+0242: 36 02 00                         ; i32.store
+0245: 20 02                            ; local.get 2
+0247: 41 01                            ; i32.const 1
+0249: 6a                               ; i32.add
+024a: 21 02                            ; local.set 2
+024c: 0b                               ; end
+024d: 0c 00                            ; br 0
+024f: 0b                               ; end
+0250: 0b                               ; end
+0251: 20 02                            ; local.get 2
+0253: 0b                               ; end
+
+; === F1: next_gen (body 80 B) ===
+0254: d0 80 80 80 00                   ; body_size = 80 (padded)
+0259: 01 02 7f                         ; locals: 2 x i32 (gen=0, i=1)
+025c: 41 88 d0 02                      ; i32.const 0xa808
+0260: 28 02 00                         ; i32.load
+0263: 41 01                            ; i32.const 1
+0265: 6a                               ; i32.add
+0266: 22 00                            ; local.tee 0
+0268: 41 f0 ff ff ff 07                ; i32.const 0x7ffffff0
+026e: 4f                               ; i32.ge_u
+026f: 04 40                            ; if
+0271: 41 00                            ; i32.const 0
+0273: 21 01                            ; local.set 1
+0275: 02 40                            ; block
+0277: 03 40                            ; loop
+0279: 20 01                            ; local.get 1
+027b: 41 80 08                         ; i32.const 0x400
+027e: 4f                               ; i32.ge_u
+027f: 0d 01                            ; br_if 1
+0281: 20 01                            ; local.get 1
+0283: 41 02                            ; i32.const 2
+0285: 74                               ; i32.shl
+0286: 41 00                            ; i32.const 0
+0288: 36 02 80 80 02                   ; i32.store offset=0x8000
+028d: 20 01                            ; local.get 1
+028f: 41 01                            ; i32.const 1
+0291: 6a                               ; i32.add
+0292: 21 01                            ; local.set 1
+0294: 0c 00                            ; br 0
+0296: 0b                               ; end
+0297: 0b                               ; end
+0298: 41 01                            ; i32.const 1
+029a: 21 00                            ; local.set 0
+029c: 0b                               ; end
+029d: 41 88 d0 02                      ; i32.const 0xa808
+02a1: 20 00                            ; local.get 0
+02a3: 36 02 00                         ; i32.store
+02a6: 20 00                            ; local.get 0
+02a8: 0b                               ; end
+
+; === F2: input_ptr (body 6 B) ===
+02a9: 86 80 80 80 00                   ; body_size = 6 (padded)
+02ae: 00                               ; 0 locals
+02af: 41 80 e0 02                      ; i32.const 0xb000
+02b3: 0b                               ; end
+
+; === F3: input_cap (body 6 B) ===
+02b4: 86 80 80 80 00                   ; body_size = 6 (padded)
+02b9: 00                               ; 0 locals
+02ba: 41 80 a0 3d                      ; i32.const 0xf5000
+02be: 0b                               ; end
+
+; === F4: match_start (body 9 B) ===
+02bf: 89 80 80 80 00                   ; body_size = 9 (padded)
+02c4: 00                               ; 0 locals
+02c5: 41 80 d0 02                      ; i32.const 0xa800
+02c9: 28 02 00                         ; i32.load
+02cc: 0b                               ; end
+
+; === F5: match_end (body 9 B) ===
+02cd: 89 80 80 80 00                   ; body_size = 9 (padded)
+02d2: 00                               ; 0 locals
+02d3: 41 84 d0 02                      ; i32.const 0xa804
+02d7: 28 02 00                         ; i32.load
+02da: 0b                               ; end
+
+; === F6: nfa_exec (body 633 B) ===
+02db: f9 84 80 80 00                   ; body_size = 633 (padded)
+02e0: 01 14 7f                         ; locals: 20 x i32 (5..24)
+02e3: 20 00                            ; local.get 0
+02e5: 41 00                            ; i32.const 0
+02e7: 4c                               ; i32.le_s
+02e8: 04 40                            ; if
+02ea: 41 7e                            ; i32.const -2
+02ec: 0f                               ; return
+02ed: 0b                               ; end
+02ee: 20 00                            ; local.get 0
+02f0: 41 80 08                         ; i32.const 0x400
+02f3: 4b                               ; i32.gt_u
+02f4: 04 40                            ; if
+02f6: 41 7e                            ; i32.const -2
+02f8: 0f                               ; return
+02f9: 0b                               ; end
+02fa: 20 02                            ; local.get 2
+02fc: 41 00                            ; i32.const 0
+02fe: 48                               ; i32.lt_s
+02ff: 04 40                            ; if
+0301: 41 7e                            ; i32.const -2
+0303: 0f                               ; return
+0304: 0b                               ; end
+0305: 20 02                            ; local.get 2
+0307: 41 80 a0 3d                      ; i32.const 0xf5000
+030b: 4b                               ; i32.gt_u
+030c: 04 40                            ; if
+030e: 41 7e                            ; i32.const -2
+0310: 0f                               ; return
+0311: 0b                               ; end
+0312: 20 01                            ; local.get 1
+0314: 41 80 e0 02                      ; i32.const 0xb000
+0318: 49                               ; i32.lt_u
+0319: 04 40                            ; if
+031b: 41 7e                            ; i32.const -2
+031d: 0f                               ; return
+031e: 0b                               ; end
+031f: 20 01                            ; local.get 1
+0321: 20 02                            ; local.get 2
+0323: 6a                               ; i32.add
+0324: 41 80 80 c0 00                   ; i32.const 0x100000
+0329: 4b                               ; i32.gt_u
+032a: 04 40                            ; if
+032c: 41 7e                            ; i32.const -2
+032e: 0f                               ; return
+032f: 0b                               ; end
+0330: 41 80 d0 02                      ; i32.const 0xa800
+0334: 41 7f                            ; i32.const -1
+0336: 36 02 00                         ; i32.store
+0339: 41 84 d0 02                      ; i32.const 0xa804
+033d: 41 7f                            ; i32.const -1
+033f: 36 02 00                         ; i32.store
+0342: 41 7f                            ; i32.const -1
+0344: 21 15                            ; local.set 21
+0346: 41 7f                            ; i32.const -1
+0348: 21 16                            ; local.set 22
+034a: 10 01                            ; call 1 (next_gen)
+034c: 21 05                            ; local.set 5
+034e: 41 80 a0 01                      ; i32.const 0x5000
+0352: 21 06                            ; local.set 6
+0354: 41 80 c0 01                      ; i32.const 0x6000
+0358: 21 07                            ; local.set 7
+035a: 41 80 b0 01                      ; i32.const 0x5800
+035e: 21 08                            ; local.set 8
+0360: 41 80 e0 01                      ; i32.const 0x7000
+0364: 21 09                            ; local.set 9
+0366: 41 00                            ; i32.const 0
+0368: 21 0a                            ; local.set 10
+036a: 41 00                            ; i32.const 0
+036c: 21 0c                            ; local.set 12
+036e: 02 40                            ; block
+0370: 03 40                            ; loop
+0372: 20 0c                            ; local.get 12
+0374: 20 02                            ; local.get 2
+0376: 4b                               ; i32.gt_u
+0377: 0d 01                            ; br_if 1
+0379: 20 0c                            ; local.get 12
+037b: 45                               ; i32.eqz
+037c: 20 03                            ; local.get 3
+037e: 45                               ; i32.eqz
+037f: 20 15                            ; local.get 21
+0381: 41 7f                            ; i32.const -1
+0383: 46                               ; i32.eq
+0384: 71                               ; i32.and
+0385: 72                               ; i32.or
+0386: 04 40                            ; if
+0388: 20 06                            ; local.get 6
+038a: 20 07                            ; local.get 7
+038c: 20 0a                            ; local.get 10
+038e: 41 00                            ; i32.const 0
+0390: 20 0c                            ; local.get 12
+0392: 20 00                            ; local.get 0
+0394: 20 0c                            ; local.get 12
+0396: 20 02                            ; local.get 2
+0398: 20 05                            ; local.get 5
+039a: 10 00                            ; call 0 (add_states)
+039c: 21 0a                            ; local.set 10
+039e: 0b                               ; end
+039f: 41 00                            ; i32.const 0
+03a1: 21 0d                            ; local.set 13
+03a3: 02 40                            ; block
+03a5: 03 40                            ; loop
+03a7: 20 0d                            ; local.get 13
+03a9: 20 0a                            ; local.get 10
+03ab: 4f                               ; i32.ge_u
+03ac: 0d 01                            ; br_if 1
+03ae: 20 06                            ; local.get 6
+03b0: 20 0d                            ; local.get 13
+03b2: 41 01                            ; i32.const 1
+03b4: 74                               ; i32.shl
+03b5: 6a                               ; i32.add
+03b6: 2f 01 00                         ; i32.load16_u
+03b9: 22 0f                            ; local.tee 15
+03bb: 41 03                            ; i32.const 3
+03bd: 74                               ; i32.shl
+03be: 2d 00 00                         ; i32.load8_u
+03c1: 45                               ; i32.eqz
+03c2: 04 40                            ; if
+03c4: 20 03                            ; local.get 3
+03c6: 45                               ; i32.eqz
+03c7: 20 0c                            ; local.get 12
+03c9: 20 02                            ; local.get 2
+03cb: 46                               ; i32.eq
+03cc: 72                               ; i32.or
+03cd: 04 40                            ; if
+03cf: 20 04                            ; local.get 4
+03d1: 45                               ; i32.eqz
+03d2: 04 40                            ; if
+03d4: 41 01                            ; i32.const 1
+03d6: 0f                               ; return
+03d7: 0b                               ; end
+03d8: 20 07                            ; local.get 7
+03da: 20 0d                            ; local.get 13
+03dc: 41 02                            ; i32.const 2
+03de: 74                               ; i32.shl
+03df: 6a                               ; i32.add
+03e0: 28 02 00                         ; i32.load
+03e3: 21 10                            ; local.set 16
+03e5: 20 15                            ; local.get 21
+03e7: 41 7f                            ; i32.const -1
+03e9: 46                               ; i32.eq
+03ea: 20 10                            ; local.get 16
+03ec: 20 15                            ; local.get 21
+03ee: 48                               ; i32.lt_s
+03ef: 72                               ; i32.or
+03f0: 20 10                            ; local.get 16
+03f2: 20 15                            ; local.get 21
+03f4: 46                               ; i32.eq
+03f5: 20 0c                            ; local.get 12
+03f7: 20 16                            ; local.get 22
+03f9: 4a                               ; i32.gt_s
+03fa: 71                               ; i32.and
+03fb: 72                               ; i32.or
+03fc: 04 40                            ; if
+03fe: 20 10                            ; local.get 16
+0400: 21 15                            ; local.set 21
+0402: 20 0c                            ; local.get 12
+0404: 21 16                            ; local.set 22
+0406: 0b                               ; end
+0407: 0b                               ; end
+0408: 0b                               ; end
+0409: 20 0d                            ; local.get 13
+040b: 41 01                            ; i32.const 1
+040d: 6a                               ; i32.add
+040e: 21 0d                            ; local.set 13
+0410: 0c 00                            ; br 0
+0412: 0b                               ; end
+0413: 0b                               ; end
+0414: 20 0c                            ; local.get 12
+0416: 20 02                            ; local.get 2
+0418: 46                               ; i32.eq
+0419: 0d 01                            ; br_if 1
+041b: 20 0a                            ; local.get 10
+041d: 45                               ; i32.eqz
+041e: 20 03                            ; local.get 3
+0420: 20 15                            ; local.get 21
+0422: 41 7f                            ; i32.const -1
+0424: 47                               ; i32.ne
+0425: 72                               ; i32.or
+0426: 71                               ; i32.and
+0427: 0d 01                            ; br_if 1
+0429: 20 01                            ; local.get 1
+042b: 20 0c                            ; local.get 12
+042d: 6a                               ; i32.add
+042e: 2d 00 00                         ; i32.load8_u
+0431: 21 0e                            ; local.set 14
+0433: 20 0c                            ; local.get 12
+0435: 41 01                            ; i32.const 1
+0437: 6a                               ; i32.add
+0438: 21 18                            ; local.set 24
+043a: 10 01                            ; call 1 (next_gen)
+043c: 21 05                            ; local.set 5
+043e: 41 00                            ; i32.const 0
+0440: 21 0b                            ; local.set 11
+0442: 41 00                            ; i32.const 0
+0444: 21 0d                            ; local.set 13
+0446: 02 40                            ; block
+0448: 03 40                            ; loop
+044a: 20 0d                            ; local.get 13
+044c: 20 0a                            ; local.get 10
+044e: 4f                               ; i32.ge_u
+044f: 0d 01                            ; br_if 1
+0451: 20 06                            ; local.get 6
+0453: 20 0d                            ; local.get 13
+0455: 41 01                            ; i32.const 1
+0457: 74                               ; i32.shl
+0458: 6a                               ; i32.add
+0459: 2f 01 00                         ; i32.load16_u
+045c: 21 0f                            ; local.set 15
+045e: 20 07                            ; local.get 7
+0460: 20 0d                            ; local.get 13
+0462: 41 02                            ; i32.const 2
+0464: 74                               ; i32.shl
+0465: 6a                               ; i32.add
+0466: 28 02 00                         ; i32.load
+0469: 21 10                            ; local.set 16
+046b: 20 0f                            ; local.get 15
+046d: 41 03                            ; i32.const 3
+046f: 74                               ; i32.shl
+0470: 22 11                            ; local.tee 17
+0472: 2d 00 00                         ; i32.load8_u
+0475: 21 12                            ; local.set 18
+0477: 20 11                            ; local.get 17
+0479: 2d 00 01                         ; i32.load8_u offset=0x1
+047c: 21 13                            ; local.set 19
+047e: 20 11                            ; local.get 17
+0480: 2f 01 02                         ; i32.load16_u offset=0x2
+0483: 21 14                            ; local.set 20
+0485: 20 12                            ; local.get 18
+0487: 41 01                            ; i32.const 1
+0489: 46                               ; i32.eq
+048a: 20 0e                            ; local.get 14
+048c: 20 13                            ; local.get 19
+048e: 46                               ; i32.eq
+048f: 71                               ; i32.and
+0490: 04 40                            ; if
+0492: 20 08                            ; local.get 8
+0494: 20 09                            ; local.get 9
+0496: 20 0b                            ; local.get 11
+0498: 20 14                            ; local.get 20
+049a: 20 10                            ; local.get 16
+049c: 20 00                            ; local.get 0
+049e: 20 18                            ; local.get 24
+04a0: 20 02                            ; local.get 2
+04a2: 20 05                            ; local.get 5
+04a4: 10 00                            ; call 0 (add_states)
+04a6: 21 0b                            ; local.set 11
+04a8: 05                               ; else
+04a9: 20 12                            ; local.get 18
+04ab: 41 02                            ; i32.const 2
+04ad: 46                               ; i32.eq
+04ae: 20 0e                            ; local.get 14
+04b0: 41 0a                            ; i32.const 10
+04b2: 47                               ; i32.ne
+04b3: 71                               ; i32.and
+04b4: 04 40                            ; if
+04b6: 20 08                            ; local.get 8
+04b8: 20 09                            ; local.get 9
+04ba: 20 0b                            ; local.get 11
+04bc: 20 14                            ; local.get 20
+04be: 20 10                            ; local.get 16
+04c0: 20 00                            ; local.get 0
+04c2: 20 18                            ; local.get 24
+04c4: 20 02                            ; local.get 2
+04c6: 20 05                            ; local.get 5
+04c8: 10 00                            ; call 0 (add_states)
+04ca: 21 0b                            ; local.set 11
+04cc: 05                               ; else
+04cd: 20 12                            ; local.get 18
+04cf: 41 06                            ; i32.const 6
+04d1: 46                               ; i32.eq
+04d2: 04 40                            ; if
+04d4: 20 13                            ; local.get 19
+04d6: 41 ff 00                         ; i32.const 0x7f
+04d9: 71                               ; i32.and
+04da: 41 05                            ; i32.const 5
+04dc: 74                               ; i32.shl
+04dd: 20 0e                            ; local.get 14
+04df: 41 03                            ; i32.const 3
+04e1: 76                               ; i32.shr_u
+04e2: 6a                               ; i32.add
+04e3: 2d 00 80 80 01                   ; i32.load8_u offset=0x4000
+04e8: 20 0e                            ; local.get 14
+04ea: 41 07                            ; i32.const 7
+04ec: 71                               ; i32.and
+04ed: 76                               ; i32.shr_u
+04ee: 41 01                            ; i32.const 1
+04f0: 71                               ; i32.and
+04f1: 04 40                            ; if
+04f3: 20 08                            ; local.get 8
+04f5: 20 09                            ; local.get 9
+04f7: 20 0b                            ; local.get 11
+04f9: 20 14                            ; local.get 20
+04fb: 20 10                            ; local.get 16
+04fd: 20 00                            ; local.get 0
+04ff: 20 18                            ; local.get 24
+0501: 20 02                            ; local.get 2
+0503: 20 05                            ; local.get 5
+0505: 10 00                            ; call 0 (add_states)
+0507: 21 0b                            ; local.set 11
+0509: 0b                               ; end
+050a: 0b                               ; end
+050b: 0b                               ; end
+050c: 0b                               ; end
+050d: 20 0d                            ; local.get 13
+050f: 41 01                            ; i32.const 1
+0511: 6a                               ; i32.add
+0512: 21 0d                            ; local.set 13
+0514: 0c 00                            ; br 0
+0516: 0b                               ; end
+0517: 0b                               ; end
+0518: 20 06                            ; local.get 6
+051a: 21 17                            ; local.set 23
+051c: 20 08                            ; local.get 8
+051e: 21 06                            ; local.set 6
+0520: 20 17                            ; local.get 23
+0522: 21 08                            ; local.set 8
+0524: 20 07                            ; local.get 7
+0526: 21 17                            ; local.set 23
+0528: 20 09                            ; local.get 9
+052a: 21 07                            ; local.set 7
+052c: 20 17                            ; local.get 23
+052e: 21 09                            ; local.set 9
+0530: 20 0b                            ; local.get 11
+0532: 21 0a                            ; local.set 10
+0534: 20 18                            ; local.get 24
+0536: 21 0c                            ; local.set 12
+0538: 0c 00                            ; br 0
+053a: 0b                               ; end
+053b: 0b                               ; end
+053c: 20 04                            ; local.get 4
+053e: 04 40                            ; if
+0540: 41 80 d0 02                      ; i32.const 0xa800
+0544: 20 15                            ; local.get 21
+0546: 36 02 00                         ; i32.store
+0549: 41 84 d0 02                      ; i32.const 0xa804
+054d: 20 16                            ; local.get 22
+054f: 36 02 00                         ; i32.store
+0552: 20 15                            ; local.get 21
+0554: 0f                               ; return
+0555: 0b                               ; end
+0556: 41 00                            ; i32.const 0
+0558: 0b                               ; end

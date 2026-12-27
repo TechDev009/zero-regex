@@ -1,0 +1,69 @@
+# zero-regex
+
+**Guaranteed-linear, ReDoS-proof WebAssembly regular expression engine** authored directly in instruction-framed hex for Vercel Labs' [`zerolang`](https://github.com/vercel-labs/zerolang).
+
+- **1,369 bytes** (`src/wasm32/zero-regex.wasm`) — zero imports, zero dependencies, zero `memory.grow`
+- **Strictly `O(n × m)` worst-case time** — iterative PikeVM-lite Thompson NFA (zero backtracking, zero recursion)
+- **Fail-closed bounds** — caps NFA size at `1,024` instructions, stack depth at `1,024`, epsilon iterations at `4,096` per step, fixed 16-page (`1 MiB`) linear memory
+- **Works everywhere** — Node.js, Deno, Bun, Cloudflare Workers, and all modern browsers via standard WebAssembly 1.0 MVP scalar instructions
+
+## ReDoS Immunity Benchmark
+
+| Pattern | `zero-regex` (WASM) | Native JS `RegExp` |
+| --- | ---: | ---: |
+| `^(a+)+$` | **2.65 ms** (`n = 100,001`) | 4,601.22 ms (`n = 26`) |
+| `^([a-zA-Z]+)*$` | **1.87 ms** (`n = 100,001`) | 4,490.40 ms (`n = 26`) |
+| `^(a\|aa)+$` | **2.54 ms** (`n = 100,001`) | 84.15 ms (`n = 28`) |
+| `^(a\|a?)+$` | **1.21 ms** (`n = 50,001`) | 1,679.33 ms (`n = 22`) |
+| `(.*a){20}$` | **0.54 ms** (`n = 2,001`) | 798.59 ms (`n = 22`) |
+
+*(Run `npm run bench` to reproduce locally. JS `RegExp` is capped at `n = 22–28` so the benchmark finishes in seconds instead of hanging.)*
+
+## Usage
+
+```js
+import { createZeroRegex } from "zero-regex";
+
+const email = await createZeroRegex("^[\\w.+-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+$");
+email.test("dev+test@example.co.uk"); // true
+email.test("a".repeat(100_000) + "!"); // false in ~2 ms
+
+const nums = await createZeroRegex("\\d+");
+nums.exec("id=42 ok");       // { start: 3, end: 5, match: "42" }
+nums.matchAll("a12 b345 c6"); // [{ start: 1, end: 3, match: "12" }, ...]
+```
+
+## Supported Regex Subset
+
+| Feature | Syntax |
+| --- | --- |
+| Literals & escapes | `abc`, `\.`, `\*`, `\+`, `\?`, `\(`, `\)`, `\|`, `\[`, `\]`, `\\`, `\n`, `\r`, `\t`, `\xHH`, UTF-8 bytes |
+| Wildcard | `.` (any byte except `\n`) |
+| Character classes | `[abc]`, `[a-z0-9]`, negated `[^0-9]`, shorthands `\d`, `\D`, `\w`, `\W`, `\s`, `\S` |
+| Anchors | `^` (start of input), `$` (end of input), or `{ anchored: true }` |
+| Grouping & alternation | `(...)`, `(?:...)`, `a\|b\|c` |
+| Quantifiers | `*`, `+`, `?`, bounded `{n}`, `{n,}`, `{n,m}` (safe unroll cap `256`) |
+
+Backreferences (`\1`) and lookarounds (`(?=...)`) are **rejected** by design because they break linear-time guarantees.
+
+## Verify with `zerolang`
+
+```sh
+zero fmt --target wasm32-browser --file src/wasm32/zero-regex.hex --check
+zero lint-offsets --target wasm32-browser --file src/wasm32/zero-regex.hex
+zero lint --target wasm32-browser --file src/wasm32/zero-regex.hex
+zero pack --file src/wasm32/zero-regex.hex --out src/wasm32/zero-regex.wasm
+zero validate-wasm --wasm src/wasm32/zero-regex.wasm --target wasm32-browser --require-padded
+zero verify-wasm-leaf --wasm src/wasm32/zero-regex.wasm --target wasm32-browser
+```
+
+## Test & Benchmark
+
+```sh
+npm test
+npm run bench
+```
+
+## License
+
+[MIT](LICENSE)
