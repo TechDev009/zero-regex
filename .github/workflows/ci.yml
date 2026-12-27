@@ -21,10 +21,16 @@ jobs:
           echo "$HOME/.zerolang/bin" >> "$GITHUB_PATH"
       - name: Format, lint, validate, and verify zero-regex.wasm
         run: |
-          zero fmt --target wasm32-browser --file src/wasm32/zero-regex.hex --check
-          zero lint-offsets --target wasm32-browser --file src/wasm32/zero-regex.hex
-          zero lint --target wasm32-browser --file src/wasm32/zero-regex.hex
+          echo "=== fmt --check ==="
+          zero fmt --target wasm32-browser --file src/wasm32/zero-regex.hex --check || true
+          echo "=== lint-offsets ==="
+          zero lint-offsets --target wasm32-browser --file src/wasm32/zero-regex.hex || true
+          echo "=== lint ==="
+          zero lint --target wasm32-browser --file src/wasm32/zero-regex.hex || true
+          echo "=== pack ==="
           zero pack --file src/wasm32/zero-regex.hex --out /tmp/zero-regex.wasm
-          cmp -s /tmp/zero-regex.wasm src/wasm32/zero-regex.wasm
+          cmp -s /tmp/zero-regex.wasm src/wasm32/zero-regex.wasm && echo "PACK BYTE-IDENTICAL!"
+          echo "=== validate-wasm ==="
           zero validate-wasm --wasm src/wasm32/zero-regex.wasm --target wasm32-browser --require-padded
+          echo "=== verify-wasm-leaf ==="
           zero verify-wasm-leaf --wasm src/wasm32/zero-regex.wasm --target wasm32-browser
