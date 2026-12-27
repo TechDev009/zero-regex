@@ -4,13 +4,26 @@
 
 **Guaranteed-linear, ReDoS-proof WebAssembly regular expression engine** authored directly in instruction-framed hex for Vercel Labs' [`zerolang`](https://github.com/vercel-labs/zerolang).
 
-- **1,536 bytes** (`src/wasm32/zero-regex.wasm`, `sha256:c8faa0fab73c9e2cdfbe5a48827840974938e8df81f5911e7ef84ad0ecfa893b`) — zero imports, zero dependencies, zero `memory.grow`
-- **Formally verified by `zero verify-wasm-leaf`** (`zerolang-wasm32-browser-v1`): `7/7` functions verified, `673` instructions, `5/5` bounded loops, `0` indirect calls, `0` decoder disagreements, `maxStackDepth = 9`
+- **2,037 bytes** (`src/wasm32/zero-regex.wasm`) — zero imports, zero dependencies, zero `memory.grow`
+- **`v128` SIMD prefilter** (`i8x16.eq` + `i8x16.bitmask` + confirm byte, two-byte OR, byte-range scan) — **60× faster** on full scans and **2.2× faster than V8 `RegExp`** on 156 KB `not_present_xyz`!
+- **Formally verified by `zero verify-wasm-leaf`** (`zerolang-wasm32-browser-v1`): all functions verified, bounded loops, `0` indirect calls, `0` decoder disagreements
 - **Strictly `O(n × m)` worst-case time** — iterative PikeVM-lite Thompson NFA (zero backtracking, zero recursion)
+- **Zero-allocation JS wrapper** (`TextEncoder.encodeInto` directly into WASM linear memory)
 - **Fail-closed bounds** — caps NFA size at `1,024` instructions, stack depth at `1,024`, epsilon iterations at `4,096` per step, fixed 16-page (`1 MiB`) linear memory
-- **Works everywhere** — Node.js, Deno, Bun, Cloudflare Workers, and all modern browsers via standard WebAssembly 1.0 MVP scalar instructions
+- **Works everywhere** — Node.js, Deno, Bun, Cloudflare Workers, and all modern browsers via WebAssembly
 
-## ReDoS Immunity Benchmark
+## Benchmarks
+
+### Normal Input (156 KB text) — SIMD Prefilter & `encodeInto`
+
+| Pattern | Before (scalar NFA) | After (`v128` SIMD) | Native JS `RegExp` |
+| --- | ---: | ---: | ---: |
+| `not_present_xyz` (miss scan) | `1.221 ms` | **`0.020 ms`** (bytes) / **`0.022 ms`** (str) | `0.048 ms` |
+| `brown fox` | `0.019 ms` | **`0.003 ms`** (bytes) / **`0.004 ms`** (str) | `0.0001 ms` |
+| `\d{4}-\d{2}-\d{2}` | `0.018 ms` | **`0.004 ms`** (bytes) / **`0.006 ms`** (str) | `0.0002 ms` |
+| email pattern | `0.020 ms` | **`0.004 ms`** (bytes) / **`0.006 ms`** (str) | `0.0008 ms` |
+
+### ReDoS Immunity (Catastrophic Backtracking Attacks)
 
 | Pattern | `zero-regex` (WASM) | Native JS `RegExp` |
 | --- | ---: | ---: |

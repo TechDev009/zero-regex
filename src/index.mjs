@@ -280,12 +280,90 @@ function parsePattern(pattern) {
 }
 
 /**
+ * Extract a sound SIMD prefilter (zero false negatives) from the parsed AST.
+ *   mode 0 = none
+ *   mode 1 = single literal b0 (+ optional confirm byte b1 at offset off1)
+ *   mode 2 = two-byte OR (b0 | b1)
+ *   mode 3 = contiguous byte range (b0 <= byte <= b1)
+ */
+function extractPrefilter(ast, classes) {
+  function firstLitRun(node) {
+    if (node.type === "lit") return [node.byte];
+    if (node.type === "seq") {
+      const out = [];
+      for (const item of node.items) {
+        if (item.type === "lit") {
+          out.push(item.byte);
+        } else if (item.type === "seq") {
+          const sub = firstLitRun(item);
+          out.push(...sub);
+          if (sub.length === 0) break;
+        } else {
+          break;
+        }
+      }
+      return out;
+    }
+    return [];
+  }
+
+  function classBounds(id) {
+    const bm = classes[id];
+    if (!bm) return null;
+    let lo = -1;
+    let hi = -1;
+    let count = 0;
+    for (let b = 0; b < 256; b++) {
+      if ((bm[b >> 3] >> (b & 7)) & 1) {
+        if (lo === -1) lo = b;
+        hi = b;
+        count++;
+      }
+    }
+    if (count === 0 || count > 180) return null;
+    return { lo, hi, count };
+  }
+
+  function firstSet(node) {
+    if (node.type === "lit") return { mode: 1, b0: node.byte, b1: 0, off1: 0 };
+    if (node.type === "class") {
+      const cb = classBounds(node.id);
+      if (!cb) return { mode: 0, b0: 0, b1: 0, off1: 0 };
+      if (cb.count === 1) return { mode: 1, b0: cb.lo, b1: 0, off1: 0 };
+      return { mode: 3, b0: cb.lo, b1: cb.hi, off1: 0 };
+    }
+    if (node.type === "plus") return firstSet(node.node);
+    if (node.type === "repeat" && node.min >= 1) return firstSet(node.node);
+    if (node.type === "seq" && node.items.length > 0) {
+      const lits = firstLitRun(node);
+      if (lits.length >= 2) {
+        const off1 = Math.min(lits.length - 1, 64);
+        return { mode: 1, b0: lits[0], b1: lits[off1], off1 };
+      }
+      if (lits.length === 1) return { mode: 1, b0: lits[0], b1: 0, off1: 0 };
+      return firstSet(node.items[0]);
+    }
+    if (node.type === "alt" && node.branches.length === 2) {
+      const a = firstSet(node.branches[0]);
+      const b = firstSet(node.branches[1]);
+      if (a.mode === 1 && b.mode === 1) {
+        return { mode: 2, b0: a.b0, b1: b.b0, off1: 0 };
+      }
+    }
+    return { mode: 0, b0: 0, b1: 0, off1: 0 };
+  }
+
+  return firstSet(ast);
+}
+
+/**
  * Compile a regex pattern string into verified Thompson NFA instructions
  * and 256-bit character class bitmaps.
  */
 export function compileNfa(pattern) {
   if (typeof pattern !== "string") throw new TypeError("Pattern must be a string");
   const { ast, classes } = parsePattern(pattern);
+  const prefilter = extractPrefilter(ast, classes);
   const insts = [];
 
   function push(op, c0 = 0, out = 0, out1 = 0) {
@@ -381,7 +459,7 @@ export function compileNfa(pattern) {
 
   emit(ast);
   push(OP_MATCH, 0, 0, 0);
-  return { insts, classes, nInsts: insts.length };
+  return { insts, classes, nInsts: insts.length, prefilter };
 }
 
 let cachedModulePromise = null;
@@ -430,6 +508,11 @@ export async function createZeroRegex(pattern, options = {}) {
   const memView = new DataView(ex.memory.buffer);
   const inputPtr = ex.input_ptr();
   const inputCap = ex.input_cap();
+  const inputSlice = memBytes.subarray(inputPtr, inputPtr + inputCap);
+  const pf = compiled.prefilter || { mode: 0, b0: 0, b1: 0, off1: 0 };
+  const execFn = ex.nfa_exec_fast
+    ? (n, ptr, len, anc, fm) => ex.nfa_exec_fast(n, ptr, len, anc, fm, pf.mode, pf.b0, pf.b1, pf.off1)
+    : ex.nfa_exec;
 
   // Write compiled NFA instructions (8 bytes each at 0x0000)
   for (let i = 0; i < compiled.nInsts; i++) {
@@ -448,12 +531,19 @@ export async function createZeroRegex(pattern, options = {}) {
   }
 
   function writeInput(str) {
-    const bytes = typeof str === "string" ? encoder.encode(str) : str;
-    if (bytes.length > inputCap) {
-      throw new RangeError(`Input length ${bytes.length} exceeds WASM buffer capacity (${inputCap})`);
+    if (typeof str === "string") {
+      // Zero-allocation UTF-8 write directly into WASM linear memory
+      const res = encoder.encodeInto(str, inputSlice);
+      if (res.read < str.length) {
+        throw new RangeError(`Input exceeds WASM buffer capacity (${inputCap} bytes)`);
+      }
+      return res.written;
     }
-    memBytes.set(bytes, inputPtr);
-    return bytes;
+    if (str.length > inputCap) {
+      throw new RangeError(`Input length ${str.length} exceeds WASM buffer capacity (${inputCap})`);
+    }
+    memBytes.set(str, inputPtr);
+    return str.length;
   }
 
   return {
@@ -461,37 +551,38 @@ export async function createZeroRegex(pattern, options = {}) {
     anchored,
     instructionCount: compiled.nInsts,
     classCount: compiled.classes.length,
+    prefilter: pf,
 
-    /** Boolean linear-time match test (zero backtracking). */
+    /** Boolean linear-time match test (zero backtracking, v128 SIMD prefiltered). */
     test(input) {
-      const bytes = writeInput(input);
-      const res = ex.nfa_exec(compiled.nInsts, inputPtr, bytes.length, anchored ? 1 : 0, 0);
+      const len = writeInput(input);
+      const res = execFn(compiled.nInsts, inputPtr, len, anchored ? 1 : 0, 0);
       if (res < 0) throw new Error(`zero-regex WASM bounds failure (${res})`);
       return res === 1;
     },
 
     /** Returns earliest-start, greedy-longest-end match span or null. */
     exec(input) {
-      const bytes = writeInput(input);
-      const start = ex.nfa_exec(compiled.nInsts, inputPtr, bytes.length, anchored ? 1 : 0, 1);
+      const len = writeInput(input);
+      const start = execFn(compiled.nInsts, inputPtr, len, anchored ? 1 : 0, 1);
       if (start === -2) throw new Error("zero-regex WASM bounds failure");
       if (start < 0) return null;
       const end = ex.match_end();
       return {
         start,
         end,
-        match: decoder.decode(bytes.subarray(start, end)),
+        match: decoder.decode(memBytes.subarray(inputPtr + start, inputPtr + end)),
       };
     },
 
     /** Returns all non-overlapping matches in guaranteed linear time. */
     matchAll(input) {
-      const bytes = writeInput(input);
+      const len = writeInput(input);
       const matches = [];
       let offset = 0;
-      while (offset <= bytes.length) {
-        const subLen = bytes.length - offset;
-        const relStart = ex.nfa_exec(compiled.nInsts, inputPtr + offset, subLen, anchored ? 1 : 0, 1);
+      while (offset <= len) {
+        const subLen = len - offset;
+        const relStart = execFn(compiled.nInsts, inputPtr + offset, subLen, anchored ? 1 : 0, 1);
         if (relStart === -2) throw new Error("zero-regex WASM bounds failure");
         if (relStart < 0) break;
         const relEnd = ex.match_end();
@@ -500,7 +591,7 @@ export async function createZeroRegex(pattern, options = {}) {
         matches.push({
           start,
           end,
-          match: decoder.decode(bytes.subarray(start, end)),
+          match: decoder.decode(memBytes.subarray(inputPtr + start, inputPtr + end)),
         });
         if (anchored) break;
         offset = Math.max(end, start + 1);

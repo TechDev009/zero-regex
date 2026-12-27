@@ -83,6 +83,28 @@ test("rejects backreferences, lookarounds, and oversized quantifiers", () => {
   assert.throws(() => compileNfa("a{999}"), /safe unroll cap/);
 });
 
+test("SIMD prefilter handles 16-byte boundaries, tail, OR, and ranges accurately", async () => {
+  const lit = await createZeroRegex("needle");
+  assert.equal(lit.prefilter.mode, 1);
+  for (const pad of [0, 1, 7, 14, 15, 16, 17, 31, 32, 33, 100]) {
+    const s = "x".repeat(pad) + "needle" + "y".repeat(5);
+    assert.deepEqual(lit.exec(s), { start: pad, end: pad + 6, match: "needle" }, `pad=${pad}`);
+  }
+  assert.equal(lit.test("x".repeat(100) + "needl"), false);
+
+  const alt = await createZeroRegex("alpha|omega");
+  assert.equal(alt.prefilter.mode, 2);
+  assert.deepEqual(alt.matchAll("111alpha222omega333alpha"), [
+    { start: 3, end: 8, match: "alpha" },
+    { start: 11, end: 16, match: "omega" },
+    { start: 19, end: 24, match: "alpha" },
+  ]);
+
+  const date = await createZeroRegex("\\d{4}-\\d{2}-\\d{2}");
+  assert.equal(date.prefilter.mode, 3);
+  assert.deepEqual(date.exec(".".repeat(19) + "2026-12-28!"), { start: 19, end: 29, match: "2026-12-28" });
+});
+
 test("catastrophic ReDoS patterns finish in milliseconds", async () => {
   const attacks = [
     ["^(a+)+$", "a".repeat(100_000) + "!"],
